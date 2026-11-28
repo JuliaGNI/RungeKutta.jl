@@ -385,3 +385,20 @@ fixed; the fix goes in `CHANGELOG.md`.
   such as `x.has(zoo, oo, nan)`, needs SymPy in `src`, which the package does not depend on.
 - **kind:** found late
 - **found:** 2026-11-28
+
+### K36 · The `BigFloat` Lobatto IIIF and IIIG pairs with six stages miss their orders in `computed_order`
+
+- **location:** `src/tableaus/lobatto.jl:480`
+- **evidence:** at the default `rtol`, `computed_order(f(BigFloat, 6))` is
+  `(order = 1, route = :trees, exact = true)` for `TableauLobattoIIIFIIIF̄` and
+  `TableauLobattoIIIF̄IIIF`, and `(order = 2, route = :trees, exact = true)` for
+  `TableauLobattoIIIGIIIḠ`, whose stated order is 10; the fields `q` and `p` give the same orders. The
+  largest residual of a bicoloured tree condition over its bound
+  `16eps(BigFloat) · |t| · |b_root|ᵀ|ψ|(t)` is 1.20 at the trees of order 2 for the two IIIF
+  pairs, and 1.07 at the trees of order 3 for IIIG–IIIḠ. `computed_order` of the single
+  `TableauLobattoIIIF(BigFloat, 6)` is 1 and of `TableauLobattoIIIG(BigFloat, 6)` is 2. In
+  `Float64`, `computed_order(f(Float64, 6))` is `(order = 10, route = :trees, exact = true)` for
+  `TableauLobattoIIIFIIIF̄` and `TableauLobattoIIIGIIIḠ`. The tests of the pairs use `BigFloat` only up to
+  five stages.
+- **kind:** found late
+- **found:** 2026-11-28; the same inaccuracy as K26

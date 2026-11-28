@@ -113,3 +113,77 @@ end
         end
     end
 end
+
+# the canonical (level, colour) sequence of a bicoloured tree, as RootedTrees.jl gives it
+function _canonical_bicolored(l, c)
+    r = RootedTrees.canonical_representation(RootedTrees.rootedtree(l, c))
+    return (copy(r.level_sequence), copy(r.color_sequence))
+end
+_canonical_bicolored(t) = _canonical_bicolored(RungeKutta.levels(t), RungeKutta.colors(t))
+
+@testset "$(rpad("Bicoloured trees: counts",80))" begin
+    # the number of bicoloured rooted trees of order n, with both root colours
+    counts = [2, 4, 14, 52, 214, 916, 4116, 18996, 89894, 433196]
+
+    for n in 1:10
+        trees = RungeKutta.bicolored_trees(n)
+        @test length(trees) == counts[n]
+        @test all(t -> RungeKutta.tree_order(t) == n, trees)
+        @test count(t -> first(RungeKutta.colors(t)), trees) == counts[n] ÷ 2
+    end
+
+    @test isempty(RungeKutta.bicolored_trees(0))
+    @test sort([(RungeKutta.levels(t), RungeKutta.colors(t))
+                for t in RungeKutta.bicolored_trees(1)]) == [([1], [false]), ([1], [true])]
+
+    # every tree once, and the same trees as RootedTrees.jl
+    for n in 1:8
+        ours = [_canonical_bicolored(t) for t in RungeKutta.bicolored_trees(n)]
+        theirs = Set((copy(t.level_sequence), copy(t.color_sequence))
+        for t in RootedTrees.BicoloredRootedTreeIterator(n))
+        @test allunique(ours)
+        @test length(theirs) == length(ours) == counts[n]
+        @test Set(ours) == theirs
+    end
+end
+
+@testset "$(rpad("Bicoloured trees: symmetry and density",80))" begin
+    for n in 1:8
+        trees = RungeKutta.bicolored_trees(n)
+
+        # Σ 1/σ(t) = 2ⁿ n^(n-1)/n!: each labelled rooted tree takes 2ⁿ colourings
+        @test sum(t -> 1 // QQ(RungeKutta.symmetry(t)), trees) ==
+              QQ(2)^n * QQ(n)^(n - 1) // factorial(big(n))
+
+        # Σ 1/(σ(t) γ(t)) = 2ⁿ/n
+        @test sum(t -> 1 // QQ(RungeKutta.symmetry(t) * RungeKutta.density(t)), trees) ==
+              QQ(2)^n // n
+
+        for t in trees
+            rt = RootedTrees.rootedtree(RungeKutta.levels(t), RungeKutta.colors(t))
+            @test RungeKutta.density(t) == RootedTrees.density(rt)
+            @test RungeKutta.symmetry(t) == RootedTrees.symmetry(rt)
+        end
+
+        @test RungeKutta.density(first(trees)) isa Int
+        @test RungeKutta.symmetry(first(trees)) isa Int
+    end
+
+    # a root with two equal subtrees of one colour, and with the colours of the subtrees apart
+    trees = RungeKutta.bicolored_trees(3)
+    σ(l, c) = RungeKutta.symmetry(only(filter(
+        t -> _canonical_bicolored(t) == _canonical_bicolored(l, c), trees)))
+    @test σ([1, 2, 2], [false, true, true]) == 2
+    @test σ([1, 2, 2], [false, false, true]) == 1
+end
+
+@testset "$(rpad("Bicoloured trees: no caller gets the stored vectors",80))" begin
+    t = last(RungeKutta.bicolored_trees(4))
+    c = RungeKutta.colors(t)
+    c[1] = !c[1]
+    @test RungeKutta.colors(t) != c
+    l = RungeKutta.levels(t)
+    l[end] = 100
+    @test RungeKutta.levels(t) != l
+    @test length(RungeKutta.colors(t)) == length(RungeKutta.levels(t)) == 4
+end

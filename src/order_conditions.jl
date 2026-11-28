@@ -123,7 +123,7 @@ function solve_simplifying_assumption_d(b::AbstractVector, c::AbstractVector)
 end
 
 # The residual bᵀψ(t) - 1/γ(t) of the order condition of the tree t.
-_tree_residual(b, ψ, t::RootedTree) = sum(b .* ψ) - _divide(one(eltype(b)), density(t))
+_tree_residual(b, ψ, t) = sum(b .* ψ) - _divide(one(eltype(b)), density(t))
 
 # The number of leading k = 1, …, n for which f(k) holds.
 _leading_count(f, n) = something(findfirst(!f, 1:n), n + 1) - 1
