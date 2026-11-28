@@ -61,8 +61,8 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 - **location:** `src/symmetry.jl:5`
 - **evidence:** `check_symmetry`, `check_symplecticity` (`src/symplecticity.jl:5`, `:18`) and the
-  left-hand sides of `check_order_conditions_b`, `_c` and `_d` (`src/order_conditions.jl:18`,
-  `:29`, `:40`) form their sums in the element type, and checked `Rational{Int64}` arithmetic
+  left-hand sides of `check_order_conditions_b`, `_c` and `_d` (`src/order_conditions.jl:20`,
+  `:25`, `:30`) form their sums in the element type, and checked `Rational{Int64}` arithmetic
   throws. With `M = typemax(Int64)` and `tab = Tableau(:edge, 1, [M // 1;;], [1 // 1], [0 // 1])`,
   both `check_symmetry(tab)` and `check_symplecticity(tab)` raise
   `OverflowError: 9223372036854775807 + 9223372036854775807 overflowed for type Int64`. With
@@ -76,7 +76,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K11 · The real interval of `TableauRK5` in a float type is up to 242 ULPs from its exact value
 
-- **location:** `src/stability.jl:483`
+- **location:** `src/stability.jl:487`
 - **evidence:** `real_stability_interval(TableauRK5(Float64))` is `5.603972407468875`. The exact
   interval of the same stored `Float64` tableau, converted to `Rational{BigInt}`, rounds to
   `5.60397240746866`: 242 ULPs apart. In `Float32` the two are `5.6040125f0` and `5.6039724f0`,
@@ -89,7 +89,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K12 · `isastable` refuses an A-stable tableau whose `P` cancels a pole of `Q` in the left half-plane
 
-- **location:** `src/stability.jl:442`
+- **location:** `src/stability.jl:446`
 - **evidence:** `Tableau{Rational{BigInt}}(:red, 1, [-1 0; 0 1], [0, 1], [0, 0])` has
   `P(z) = 1 + z` and `Q(z) = 1 - z²`, so `R(z) = 1/(1 - z)`, which is A-stable.
   `isastable` returns `false`, because condition (i) sees the zero `z = -1` of `Q`. The two
@@ -99,7 +99,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K13 · In `Float32`, the interval of a pair can differ from its value in `Float64`
 
-- **location:** `src/stability.jl:555`
+- **location:** `src/stability.jl:559`
 - **evidence:** `imaginary_stability_interval(PartitionedTableau(f(Float32, 5)))` gives
   `13.720513`, `Inf32`, `5.597275` and `18.435873` for Gauss, Lobatto III, Lobatto IIIC and Radau
   IIA, where `imaginary_stability_interval(f(Float32, 5))` gives `Inf32`, `0.0f0`, `Inf32` and
@@ -112,7 +112,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K14 · `linear_order` exceeds `deg P + deg Q` at a scale beyond `1/rtol`
 
-- **location:** `src/stability.jl:190`
+- **location:** `src/stability.jl:194`
 - **evidence:** for the θ-method
   `Tableau{T}(:θ, 1, [0 0; (1 - θ) θ], [1 - θ, θ], [0, 1])`, `linear_order` returns `4` with
   `θ = 1e8` in `Float32` and with `θ = 1e15` in `Float64`, where `deg P + deg Q = 2`. For
@@ -123,7 +123,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K15 · `stability_region` returns `NaN` where `P(z)` and `Q(z)` overflow
 
-- **location:** `src/stability.jl:630`
+- **location:** `src/stability.jl:634`
 - **evidence:**
   `stability_region(TableauGauss(2); xlims = (-1e200, 1e200), ylims = (-1.0, 1.0), n = 3).absR[1, 2]`
   is `NaN`; `|R(z)|` there is close to `1`. Both polynomials overflow to infinity in `Float64`,
@@ -133,16 +133,17 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K16 · `linear_order(TableauLobattoIIIF(BigFloat, 6))` is `1`
 
-- **location:** `src/stability.jl:190`
+- **location:** `src/stability.jl:194`
 - **evidence:** `linear_order(TableauLobattoIIIF(BigFloat, 6))` returns `1`, where the linear
-  order of Lobatto IIIF is `2s = 12`. The tests cover `s ≤ 4`. Whether the 256-bit tableau of
-  `src/tableaus/lobatto.jl` or the residual bound causes it is not established.
+  order of Lobatto IIIF is `2s = 12`. The tests cover `s ≤ 4`. The cause is the 256-bit tableau
+  of `src/tableaus/lobatto.jl`, whose row sums differ from its nodes by 58.5 `eps(BigFloat)`; K26
+  gives the figures of this and the other `BigFloat` tableaus.
 - **kind:** found late
 - **found:** 2026-11-27
 
 ### K17 · The interval of a pair throws an unclear `ArgumentError` where its conditions overflow
 
-- **location:** `src/stability.jl:355`
+- **location:** `src/stability.jl:359`
 - **evidence:** for the θ-method
   `Tableau{Float32}(:θ, 1, Float32[0 0; 1 - θ θ], Float32[1 - θ, θ], Float32[0, 1])` with
   `θ = 1f10`, `imaginary_stability_interval(PartitionedTableau(tab))` throws
@@ -155,13 +156,13 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K18 · The stability functions do not support an integer element type
 
-- **location:** `src/stability.jl:166`
+- **location:** `src/stability.jl:170`
 - **evidence:** an integer element type is not one of the decided element types (`Float64`,
   `Float32`, `BigFloat`, `Rational{BigInt}`). For `Tableau{Int}`, `stability_at_infinity` returns a
   `Float64`, not an `Int`: `0.5` for `Tableau{Int}(:half, 1, [2;;], [1], [2])` and `Inf` for
   `Tableau{Int}(:ee, 1, [0;;], [1], [0])`. `imaginary_stability_interval(PartitionedTableau(ee))`
   throws `MethodError: no method matching _pmul(::Vector{Int64}, ::Vector{Float64})`
-  (`src/stability.jl:237`). The Faddeev–LeVerrier step `-tr(N) / k` (`src/stability.jl:45`)
+  (`src/stability.jl:241`). The Faddeev–LeVerrier step `-tr(N) / k` (`src/stability.jl:49`)
   divides an integer trace to a `Float64`, which is converted back on its store into the
   coefficient vector of type `Vector{Int}`.
 - **kind:** found late
@@ -169,7 +170,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K19 · `real_stability_interval` throws where the endpoint is far below the Cauchy bound of the roots
 
-- **location:** `src/stability.jl:344`
+- **location:** `src/stability.jl:348`
 - **evidence:**
   `real_stability_interval(Tableau{Rational{BigInt}}(:k19, 1, [0;;], [big(2)^10001], [0]))`
   throws `the bisection did not locate a root to the precision of BigFloat`. The endpoint is
@@ -182,7 +183,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K20 · The touching test of the intervals misses an excursion below the bound between two roots
 
-- **location:** `src/stability.jl:381`
+- **location:** `src/stability.jl:385`
 - **evidence:** for a nonzero `rtol`, a sign change ends an interval only where the polynomial
   falls below the bound of its round-off at the midpoint between that root and the next. An
   excursion below the bound away from the midpoint is not seen. With
@@ -194,18 +195,18 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K21 · The intervals of a single tableau run through a common zero of `P` and `Q` on the axis
 
-- **location:** `src/stability.jl:483`
+- **location:** `src/stability.jl:487`
 - **evidence:** `Tableau{Rational{BigInt}}(:c1, 1, [-1;;], [0], [0])` has `P = Q = 1 + z`, whose
   common zero `z = -1` is a singular stage system; `real_stability_interval` returns `Inf`.
   `Tableau{Rational{BigInt}}(:axis, 1, [0 1; -1 0], [0, 0], [0, 0])` has `P = Q = 1 + z²`, with
-  the common zeros `±i`; `imaginary_stability_interval` returns `Inf` (`src/stability.jl:501`).
+  the common zeros `±i`; `imaginary_stability_interval` returns `Inf` (`src/stability.jl:505`).
   Whether such a point ends an interval is not decided.
 - **kind:** found late
 - **found:** #59
 
 ### K22 · The interval of a pair runs through a singular stage system of the oscillator
 
-- **location:** `src/stability.jl:555`
+- **location:** `src/stability.jl:559`
 - **evidence:** for `PartitionedTableau(tab)` with
   `tab = Tableau{Rational{BigInt}}(:axis, 1, [0 1; -1 0], [0, 0], [0, 0])`, the denominator is
   `D(ν) = (1 - ν²)²`, so the stage system of one step is singular at `ν = 1`, and
@@ -248,3 +249,139 @@ fixed; the fix goes in `CHANGELOG.md`.
   the docstring of `src/stabilityplot.jl` only.
 - **kind:** docs
 - **found:** 2026-11-28, the decided docstrings on the stubs in `src/` and the decided `@recipe`
+
+### K26 · Some `BigFloat` tableaus are less accurate than `eps(BigFloat)`, so `computed_order` and `stage_order` miss their orders
+
+- **location:** `src/tableaus/radau.jl:61`
+- **evidence:** `maximum(abs.(tab.a * ones(BigFloat, s) .- tab.c)) / eps(BigFloat)` is 39.6, 129
+  and 262 for `TableauRadauIA(BigFloat, s)`, s = 4, 5, 6, 92.1 and 272 for
+  `TableauLobattoIIIB(BigFloat, s)`, s = 5, 6, 66.9 for `TableauRadauIB(BigFloat, 5)` and 58.5
+  for `TableauLobattoIIIF(BigFloat, 6)` (`src/tableaus/lobatto.jl:265` and `:480`). The largest
+  residual of a tree condition over its bound `16eps(BigFloat) · |t| · |b|ᵀ|ψ|(t)` is 1.38 for
+  Radau IA(5), 2.81 for Lobatto IIIF(6) and 0.985 for Radau IB(5). So `computed_order` gives 5
+  for Radau IA(5), whose order is 9, 1 for Lobatto IIIF(6), whose order is 10, and
+  `(order = 10, route = :trees, exact = false)` for Radau IA(6), whose order is 11;
+  `stage_order` gives 0 for Radau IA(4), (5) and (6), Lobatto IIIB(5) and (6), Radau IB(5) (4 in
+  `Float64`) and Lobatto IIIF(6) (5 in `Float64`). In `Float64` the same tableaus are within
+  0.5 eps, and `computed_order(TableauRadauIA(Float64, 6))` is 11. The tests of `computed_order`
+  and `stage_order` use `BigFloat` only up to Gauss(5), Radau IIA(4), Lobatto IIIA(5) and
+  IIIF(5), and up to three stages for the other families.
+- **kind:** found late
+- **found:** 2026-11-28; the same inaccuracy as K16
+
+### K27 · In `Float32`, `computed_order` gives one order more than the true order for some tableaus with six stages
+
+- **location:** `src/order_conditions.jl:221`
+- **evidence:** `computed_order(f(Float32, 6))` is
+  `(order = 12, route = :simplifying_assumptions, exact = true)` for `TableauRadauIA` and
+  `TableauRadauIIA` (order 11), and the same with order 11 for `TableauLobattoIIIA` and
+  `TableauLobattoIIIC` (order 10). The count of B on these tableaus is 12 and 11, one more than
+  in exact arithmetic: the residual of B(12) and B(11), 3.9e-7 for Radau and 1.7e-6 for Lobatto
+  (the same weights and nodes in IIIA and IIIC) in `BigFloat`, lies below the absolute tolerance
+  `16eps(Float32)` = 1.9e-6. The counts of C and D are the exact ones. In `Float64` each gives
+  its order. The tests use `Float32` only up to four stages.
+- **kind:** found late
+- **found:** 2026-11-28
+
+### K28 · `TableauGauss(symtype(), s)` holds `BigFloat` values converted to `Sym`, not exact ones
+
+- **location:** `src/tableaus/gauss.jl:46`
+- **evidence:** `TableauGauss(::Type{T}, s)` builds the coefficients in `BigFloat` and converts
+  them to `T`, so for SymPy's `Sym` the entries are floating-point numbers, such as
+  `0.211324865405187` for `c₁`. Four of the residuals of
+  `order_conditions(TableauGauss(symtype(), 2), 4)` for the trees of order 3 and 4 lie between
+  7e-18 and 6e-17, and `simplify` does not make them zero;
+  `stage_order` gives 0 and `isconsistent` gives `false`, because `eps(Sym)` is 0 and the checks
+  compare exactly: `check_order_conditions_c` gives `[false, true]` for C(1). The tableau built as
+  `docs/src/gauss.md` builds it, from `gauss_coefficients(S, s)`, `gauss_legendre_weights(S, s)`
+  and `gauss_legendre_nodes(S, s)`, is exact: its residuals of order 4 or less simplify to zero,
+  its stage order is 2 and it is consistent.
+- **kind:** found late
+- **found:** 2026-11-28
+
+### K29 · In `Float16`, `computed_order` can give an order above the true order
+
+- **location:** `src/order_conditions.jl:207`
+- **evidence:** `computed_order(TableauGauss(Float16, 2))` is
+  `(order = 5, route = :trees, exact = true)`, where the order is 4: the default
+  `rtol = 16eps(Float16)` does not separate the residuals of the trees of order 5 from round-off.
+  `Float16` is not one of the decided element types (`Float32`, `Float64`, `BigFloat`,
+  `Rational{BigInt}`, `Sym`), and the tests do not use it.
+- **kind:** found late
+- **found:** 2026-11-28
+
+### K30 · The default `rtol` of the order diagnostics follows the current `BigFloat` precision, not that of the tableau
+
+- **location:** `src/order_conditions.jl:207`
+- **evidence:** with `t = TableauGauss(BigFloat, 2)` built at 256 bits,
+  `setprecision(512) do; (computed_order(t), stage_order(t), isconsistent(t)); end` gives
+  `((order = 1, route = :trees, exact = true), 0, false)`: the default `16eps(BigFloat)` is taken
+  at 512 bits, below the round-off of the 256-bit coefficients. At 256 bits the same calls give
+  order 4, stage order 2 and `true`.
+- **kind:** found late
+- **found:** 2026-11-28
+
+### K31 · `computed_order` takes any `rtol`, also `Inf`, `NaN` or a negative one
+
+- **location:** `src/order_conditions.jl:215`
+- **evidence:** for `g = TableauGauss(Float64, 2)`, `computed_order(g; rtol = Inf)` is
+  `(order = 10, route = :trees, exact = true)`, and `rtol = NaN` and `rtol = -1.0` give
+  `(order = 0, route = :trees, exact = true)`. No guard checks `rtol`, and which values to refuse
+  is not decided. `error_constant` passes its `rtol` on to `computed_order`.
+- **kind:** found late
+- **found:** 2026-11-28
+
+### K32 · `computed_order` builds the stage vectors of every tree up to `pmax` before it tests the first
+
+- **location:** `src/order_conditions.jl:212`
+- **evidence:** `computed_order` calls `_stage_vectors` on all trees of order 1 to `pmax`, 1205
+  trees for the default `pmax = 10`, also where a tree of order 1 fails. `error_constant` calls
+  `computed_order` and then builds the stage vectors of the trees up to order `p + 1` again
+  (`src/order_conditions.jl:287`). The results are right; the cost is the only effect.
+- **kind:** found late
+- **found:** 2026-11-28
+
+### K33 · For a `Tableau{Int64}`, the elementary weights wrap around without an error
+
+- **location:** `src/rooted_trees.jl:104`
+- **evidence:** `_stage_vectors` computes the stage vectors in the element type `T` of the
+  tableau. For `t = Tableau{Int64}(:wrap, 1, [Int64(1) << 62;;], Int64[4], Int64[0])`,
+  `order_conditions(t, 2)` gives the residuals `[3, -1//2]`: the elementary weight `4 · 2^62` of
+  the tree of order 2 wraps to 0. `Tableau{BigInt}` with the same coefficients gives
+  `[3, 36893488147419103231//2]`, and `Tableau{Rational{Int64}}` throws the `OverflowError` of
+  K10. An integer element type is not one of the decided element types (K18). The tests of
+  `order_conditions` use an `Int` tableau only with small coefficients
+  (`test/order_conditions.jl:190`).
+- **kind:** found late
+- **found:** #61, a review comment
+
+### K34 · At a nonzero `rtol`, the order of `computed_order` can depend on `pmax`
+
+- **location:** `src/order_conditions.jl:221`
+- **evidence:** above `pmax`, the route counts B, C and D with the absolute floor
+  `atol = rtol`, and the trees up to `pmax` use the scaled bound
+  `rtol · |t| · |b|ᵀ|ψ|(t)`. So the route can pass a condition that a tree of the same order
+  fails. `computed_order(TableauExplicitEuler(Rational{BigInt}); rtol = 1//2)` gives
+  `(order = 2, route = :simplifying_assumptions, exact = true)` with `pmax = 1` and
+  `(order = 1, route = :trees, exact = true)` with `pmax = 2`; `error_constant` with the same
+  keywords gives 0.2357… and 0.5. A `Float64` Gauss(3) whose `a` is changed so that the residuals of C(3) are 8
+  to 15 eps, with `c = A𝟙`, gives `(order = 4, route = :simplifying_assumptions, exact = false)`
+  with `pmax = 2` and 3, and `(order = 3, route = :trees, exact = true)` with `pmax = 4` and 6. At
+  the default `rtol` of an exact type both routes test exact zero and agree. Gauss, Radau IIA and
+  Lobatto IIIA, s = 2 … 4, in `Float64` and `BigFloat` give the same order with `pmax = 2` and
+  `pmax = 2s + 1`. The route rule is decided; a change of it is open. See also K27 and K31.
+- **kind:** found late
+- **found:** #61, a review comment
+
+### K35 · A symbolic coefficient that holds a free symbol and complex infinity passes the finiteness check
+
+- **location:** `src/stability.jl:28`
+- **evidence:** for SymPy's `Sym`, `x / S(0)` with a free symbol `x` is `zoo*x`. For it,
+  `isinf` and `isnan` give `false`, so `isfinite` (SymPy's `!isinf`) and `_isfinite` give `true`.
+  With `t = Tableau(:p, 1, [S(0);;], [x / S(0)], [S(0)])`, `order_conditions(t, 1)` gives the
+  residual `zoo*x - 1`. With `x / S(0)` in `a` and `b = [S(1)]`, `order_conditions(t, 2)` gives
+  `[0, zoo*x - 1/2]`. In the same place in `b`, `Sym(NaN)`, `S(0) / S(0)`, `S(1) / S(0)` (`zoo`)
+  and `±S(Inf)` raise the `ArgumentError` of `_check_finite`. A test of the atoms of an expression,
+  such as `x.has(zoo, oo, nan)`, needs SymPy in `src`, which the package does not depend on.
+- **kind:** found late
+- **found:** 2026-11-28

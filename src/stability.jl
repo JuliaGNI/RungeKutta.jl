@@ -23,8 +23,12 @@ end
 
 (R::StabilityFunction)(z) = evalpoly(z, R.P) / evalpoly(z, R.Q)
 
+# SymPy's `isfinite(::Sym)` is `!isinf`, which holds for a symbolic NaN, so NaN is tested on
+# its own.
+_isfinite(x) = isfinite(x) && !isnan(x)
+
 function _check_finite(tab::Tableau)
-    all(isfinite, tab.a) && all(isfinite, tab.b) ||
+    all(_isfinite, tab.a) && all(_isfinite, tab.b) ||
         throw(ArgumentError("the tableau has a coefficient that is not finite"))
     return nothing
 end
