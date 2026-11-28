@@ -372,3 +372,16 @@ fixed; the fix goes in `CHANGELOG.md`.
   `pmax = 2s + 1`. The route rule is decided; a change of it is open. See also K27 and K31.
 - **kind:** found late
 - **found:** #61, a review comment
+
+### K35 · A symbolic coefficient that holds a free symbol and complex infinity passes the finiteness check
+
+- **location:** `src/stability.jl:28`
+- **evidence:** for SymPy's `Sym`, `x / S(0)` with a free symbol `x` is `zoo*x`. For it,
+  `isinf` and `isnan` give `false`, so `isfinite` (SymPy's `!isinf`) and `_isfinite` give `true`.
+  With `t = Tableau(:p, 1, [S(0);;], [x / S(0)], [S(0)])`, `order_conditions(t, 1)` gives the
+  residual `zoo*x - 1`. With `x / S(0)` in `a` and `b = [S(1)]`, `order_conditions(t, 2)` gives
+  `[0, zoo*x - 1/2]`. In the same place in `b`, `Sym(NaN)`, `S(0) / S(0)`, `S(1) / S(0)` (`zoo`)
+  and `±S(Inf)` raise the `ArgumentError` of `_check_finite`. A test of the atoms of an expression,
+  such as `x.has(zoo, oo, nan)`, needs SymPy in `src`, which the package does not depend on.
+- **kind:** found late
+- **found:** 2026-11-28
