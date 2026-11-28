@@ -271,7 +271,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K27 · In `Float32`, `computed_order` gives one order more than the true order for some tableaus with six stages
 
-- **location:** `src/order_conditions.jl:217`
+- **location:** `src/order_conditions.jl:221`
 - **evidence:** `computed_order(f(Float32, 6))` is
   `(order = 12, route = :simplifying_assumptions, exact = true)` for `TableauRadauIA` and
   `TableauRadauIIA` (order 11), and the same with order 11 for `TableauLobattoIIIA` and
@@ -301,7 +301,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K29 · In `Float16`, `computed_order` can give an order above the true order
 
-- **location:** `src/order_conditions.jl:203`
+- **location:** `src/order_conditions.jl:207`
 - **evidence:** `computed_order(TableauGauss(Float16, 2))` is
   `(order = 5, route = :trees, exact = true)`, where the order is 4: the default
   `rtol = 16eps(Float16)` does not separate the residuals of the trees of order 5 from round-off.
@@ -312,7 +312,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K30 · The default `rtol` of the order diagnostics follows the current `BigFloat` precision, not that of the tableau
 
-- **location:** `src/order_conditions.jl:203`
+- **location:** `src/order_conditions.jl:207`
 - **evidence:** with `t = TableauGauss(BigFloat, 2)` built at 256 bits,
   `setprecision(512) do; (computed_order(t), stage_order(t), isconsistent(t)); end` gives
   `((order = 1, route = :trees, exact = true), 0, false)`: the default `16eps(BigFloat)` is taken
@@ -323,7 +323,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K31 · `computed_order` takes any `rtol`, also `Inf`, `NaN` or a negative one
 
-- **location:** `src/order_conditions.jl:211`
+- **location:** `src/order_conditions.jl:215`
 - **evidence:** for `g = TableauGauss(Float64, 2)`, `computed_order(g; rtol = Inf)` is
   `(order = 10, route = :trees, exact = true)`, and `rtol = NaN` and `rtol = -1.0` give
   `(order = 0, route = :trees, exact = true)`. No guard checks `rtol`, and which values to refuse
@@ -333,17 +333,17 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K32 · `computed_order` builds the stage vectors of every tree up to `pmax` before it tests the first
 
-- **location:** `src/order_conditions.jl:208`
+- **location:** `src/order_conditions.jl:212`
 - **evidence:** `computed_order` calls `_stage_vectors` on all trees of order 1 to `pmax`, 1205
   trees for the default `pmax = 10`, also where a tree of order 1 fails. `error_constant` calls
   `computed_order` and then builds the stage vectors of the trees up to order `p + 1` again
-  (`src/order_conditions.jl:283`). The results are right; the cost is the only effect.
+  (`src/order_conditions.jl:287`). The results are right; the cost is the only effect.
 - **kind:** found late
 - **found:** 2026-11-28
 
 ### K33 · For a `Tableau{Int64}`, the elementary weights wrap around without an error
 
-- **location:** `src/rooted_trees.jl:103`
+- **location:** `src/rooted_trees.jl:104`
 - **evidence:** `_stage_vectors` computes the stage vectors in the element type `T` of the
   tableau. For `t = Tableau{Int64}(:wrap, 1, [Int64(1) << 62;;], Int64[4], Int64[0])`,
   `order_conditions(t, 2)` gives the residuals `[3, -1//2]`: the elementary weight `4 · 2^62` of
@@ -357,7 +357,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K34 · At a nonzero `rtol`, the order of `computed_order` can depend on `pmax`
 
-- **location:** `src/order_conditions.jl:217`
+- **location:** `src/order_conditions.jl:221`
 - **evidence:** above `pmax`, the route counts B, C and D with the absolute floor
   `atol = rtol`, and the trees up to `pmax` use the scaled bound
   `rtol · |t| · |b|ᵀ|ψ|(t)`. So the route can pass a condition that a tree of the same order

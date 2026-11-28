@@ -147,11 +147,13 @@ vector ``ψ(t)`` is built from ``A`` alone: the tree with one node has ``ψ = �
 the subtrees ``t_1, …, t_m`` has ``ψ(t) = (A ψ(t_1)) ⋯ (A ψ(t_m))``, entrywise. So the conditions
 use the row sums ``A 𝟙``, not the stored nodes ``c``; [`isconsistent`](@ref) tells whether the
 two agree. The classical order of the tableau is at least ``p`` where every residual of the trees
-of order ``p`` or less is zero.
+of order ``p`` or less is zero. Where ``c ≠ A 𝟙``, this is the order on an autonomous problem
+``y' = f(y)`` only: on ``y' = f(t, y)`` the method evaluates ``f`` at the stored nodes, and its
+order can be lower.
 
 No tolerance is applied, and no residual is simplified. A residual has the element type `T` of
-the tableau, such as `Float64`, `BigFloat`, `Rational{BigInt}` or a symbolic type, and
-`Rational{BigInt}` for an integer `T`. `p = 0` gives an empty vector.
+the tableau, such as `Float64`, `BigFloat` or a symbolic type, and `Rational{BigInt}` for an
+integer or rational `T`. `p = 0` gives an empty vector.
 
 Throws an `ArgumentError` when `p` is negative or when a coefficient of `a` or `b` is not finite.
 """
@@ -169,7 +171,9 @@ end
     computed_order(tab::Tableau{T}; pmax = 10, rtol)
 
 Return the classical order of `tab`, computed from its order conditions, as a named tuple
-`(order = p, route, exact)`, with `p` an `Int`.
+`(order = p, route, exact)`, with `p` an `Int`. Where the stored nodes are not ``c = A 𝟙``
+(see [`isconsistent`](@ref)), it is the order on an autonomous problem only, as
+[`order_conditions`](@ref) explains.
 
 1. For each order ``n`` from 1 to `pmax`, the order conditions of the trees of order ``n`` are
    tested (see [`order_conditions`](@ref)). Where one fails, the result is

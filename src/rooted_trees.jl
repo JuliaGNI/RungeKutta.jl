@@ -96,8 +96,9 @@ The rooted trees of order `n`, as new copies of the enumeration.
 """
 rooted_trees(n::Integer) = [copy(t) for t in _trees_to(n) if tree_order(t) == n]
 
-# The stage vectors ψ(t) of the elementary weights bᵀψ(t) of `trees`, which hold every subtree
-# before the tree, and the same vectors |ψ|(t) of |A|. With the subtrees t₁, …, tₘ of t,
+# The stage vectors ψ(t) of the elementary weights bᵀψ(t) of `trees`, and the same vectors |ψ|(t)
+# of |A|. `trees` is a leading part of the enumeration, as `_trees_to` returns it, because
+# `children` holds positions in the enumeration. With the subtrees t₁, …, tₘ of t,
 # ψ(t) = (A ψ(t₁)) ⋯ (A ψ(tₘ)), entrywise, and ψ of the tree with one node is 𝟙. So a leaf below
 # the root contributes A𝟙, never the stored nodes c.
 function _stage_vectors(tab::Tableau{T}, trees) where {T}
