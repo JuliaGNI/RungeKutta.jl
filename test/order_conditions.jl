@@ -426,6 +426,18 @@ end
     # TableauGauss(symtype(), 2) holds BigFloat values converted to Sym, so it is not exact
     @test stage_order(TableauGauss(S, 2)) == 0
     @test isconsistent(TableauGauss(S, 2)) === false
+
+    # a symbolic NaN is not infinite, and SymPy's isfinite(::Sym) is !isinf, so the guard
+    # tests NaN on its own
+    for tab in (Tableau(:badsym, 1, [S(NaN);;], [S(1)], [S(0)]),
+        Tableau(:badsym, 1, [S(0);;], [S(NaN)], [S(0)]),
+        Tableau(:badsym, 1, [S(0);;], [S(Inf)], [S(0)]))
+        msg = r"^ArgumentError: the tableau has a coefficient that is not finite$"
+        @test_throws msg order_conditions(tab, 1)
+        @test_throws msg stage_order(tab)
+        @test_throws msg isconsistent(tab)
+        @test_throws msg stability_function(tab)
+    end
 end
 
 @testset "$(rpad("Order diagnostics: degenerate tableaus",80))" begin
