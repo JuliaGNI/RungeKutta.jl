@@ -267,6 +267,16 @@ end
     @test computed_order(PartitionedTableau(tab); rtol = 3.75e-10).order == 2
     @test computed_order(PartitionedTableau(tab); rtol = 2.4e-10).order == 1
 
+    # the fields q and p take the same rtol: the order of tab is 1 at the default and 2 here
+    @test computed_order(tab).order == 1
+    other = Tableau{Float64}(:other, 2, [0 0; 0.5 0], [0, 1], [0, 0.5])
+    r = computed_order(PartitionedTableau(:qp, tab, other); rtol = 3.75e-10)
+    @test r.q == computed_order(tab; rtol = 3.75e-10)
+    @test r.q.order == 2
+    r = computed_order(PartitionedTableau(:pq, other, tab); rtol = 3.75e-10)
+    @test r.p == computed_order(tab; rtol = 3.75e-10)
+    @test r.p.order == 2
+
     # the default tolerance of an exact element type is zero
     q = TableauLobattoIIIA(QQ, 2)
     p = Tableau{QQ}(:IIIBε, 2, [1//2+1//big(10)^30 0; 1//2 0], [1 // 2, 1 // 2], [0, 1])

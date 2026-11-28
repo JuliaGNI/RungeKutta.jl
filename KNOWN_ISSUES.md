@@ -402,3 +402,21 @@ fixed; the fix goes in `CHANGELOG.md`.
   five stages.
 - **kind:** found late
 - **found:** 2026-11-28; the same inaccuracy as K26
+
+### K37 · A tree condition whose residual and bound both overflow to `Inf` holds in `computed_order`
+
+- **location:** `src/order_conditions.jl:215`, `src/order_conditions_partitioned.jl:113`
+- **evidence:** a tree condition holds where `abs(r) <= rtol · |t| · |b|ᵀ|ψ|(t)`, and
+  `Inf <= Inf` is `true`. With `fm = floatmax(Float64)`,
+  `q = Tableau{Float64}(:big, 1, [0 0; fm fm], [0.5, 0.5], [0, 1.0])` and `p` the same with
+  `b = [0.25, 0.75]`, every residual of order 2 of
+  `order_conditions(PartitionedTableau(:x, q, p), 2)` is `Inf`, but
+  `computed_order(PartitionedTableau(:x, q, p); pmax = 4).order` and
+  `computed_order(q; pmax = 4).order` are 2, where the order is 1. The tableau with
+  `a = [0 0 0; 1e200 0 0; 0 1e200 0]`, `b = [1 − 2w, w, w]` and `w = 1/(4e200)` has the order
+  2; `computed_order` gives 2 in `BigFloat` and 3 in `Float64`, as a single tableau and as a pair
+  with itself. `_check_finite` refuses only non-finite coefficients, not an overflow in the stage
+  vectors. Whether a non-finite residual or bound fails the condition is not decided; the tests
+  use no such tableau.
+- **kind:** found late
+- **found:** 2026-11-28
