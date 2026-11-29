@@ -127,6 +127,15 @@ change to the minor version may break compatibility.
 
 ### Changed
 
+- The tests of the Lobatto tableaus are in two files, `test/tableaus/lobatto.jl` and
+  `test/tableaus/lobatto_bigfloat.jl`, both in the `core` group, and each runs in less than 60 s
+  cold (48 s and 27 s on Julia 1.13, where the single file took 103 s). Both files open with the
+  `failfast` check of the caller's `BigFloat` precision, from the new helper
+  `test/helpers/lobatto_precision.jl`, so the suite runs this check twice. The description of
+  `symtype()` in `test/helpers/symtype.jl` is a comment and no longer a docstring, because the
+  docstring after `import SymPyPythonCall` was slow to load: every test file that includes the
+  helper loads faster, and `test/tableaus/gauss.jl` runs in 51 s cold in place of 91 s. This
+  removes K43.
 - The "Diagnostics" section of the README lists the order, stability, plot, symmetry and
   symplecticity functions and links to the documentation, in place of the five functions it listed;
   the docstring of `imaginary_stability_interval` for a `PartitionedTableau` says that `M(ν)` acts
