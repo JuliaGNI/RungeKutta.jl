@@ -70,12 +70,11 @@ change to the minor version may break compatibility.
   them, and the plot of its stability region; a pair shows its order and the orders of its two
   tableaus, its interval on the harmonic oscillator, symmetry and symplecticity. Each property is
   computed in `Rational{BigInt}` where the coefficients are rational with denominators below 2^64,
-  and otherwise in `BigFloat` with the
-  tolerance `1e-60`; the last column names the arithmetic. The pages cover every exported
-  constructor, Gauss with 1 to 4 stages and the other families with 2 to 4, and now also Lobatto
-  III and the seven barred Lobatto tableaus. `docs/families.jl` writes them, and `methods.md`, from
-  the same records when `docs/make.jl` runs; the build stops when an exported constructor is on no
-  page, and `docs/test/families.jl` tests the generator.
+  and otherwise in `BigFloat` with the tolerance `1e-60`; the last column names the arithmetic.
+  The pages cover every exported constructor, Gauss with 1 to 4 stages and the other families with
+  2 to 4, and now also Lobatto III and the seven barred Lobatto tableaus. `docs/families.jl`
+  writes them, and `methods.md`, from the same records when `docs/make.jl` runs; the build stops
+  when an exported constructor is on no page, and `docs/test/families.jl` tests the generator.
 
 ### Fixed
 

@@ -424,13 +424,26 @@ fixed; the fix goes in `CHANGELOG.md`.
 ### K38 · At the default `rtol`, the `BigFloat` Radau IB and Lobatto IIIF tableaus with four stages lose their stage order or their symmetry
 
 - **location:** `src/tableaus/radau.jl:93`, `src/tableaus/lobatto.jl:480` and `:503`
-- **evidence:** this extends K26. `maximum(abs.(tab.a * ones(BigFloat, 4) .- tab.c))` is 20.8
-  eps(BigFloat) for `tab = TableauRadauIB(BigFloat, 4)`, so `stage_order(tab)` gives 0 and
-  `isconsistent(tab)` gives `false`; in `Float64` the stage order is 3. The symmetry residual
+- **evidence:** `maximum(abs.(tab.a * ones(BigFloat, 4) .- tab.c))` is 20.8 eps(BigFloat) for
+  `tab = TableauRadauIB(BigFloat, 4)`, so `stage_order(tab)` gives 0 and `isconsistent(tab)` gives
+  `false`; in `Float64` the stage order is 3. The symmetry residual
   `maximum(abs(a[s+1-i, s+1-j] + a[i, j] - b[j]))` is 179 and 190 eps(BigFloat) for
   `TableauLobattoIIIF(BigFloat, 4)` and `TableauLobattoIIIF̄(BigFloat, 4)`, so `issymmetric` gives
   `false` for both; in `Float64` it gives `true`. With `atol = rtol = big"1e-60"` the stage order
   is 3 and `issymmetric` gives `true`. The family pages of the docs (`docs/families.jl`) pass
   `rtol = 1e-60` on the `BigFloat` route for this reason.
 - **kind:** found late
-- **found:** 2026-11-29
+- **found:** 2026-11-29; the same inaccuracy as K26
+
+### K39 · `tableaus_markdown` in the docs has no caller, and two docstrings name `@eval` blocks that no page has
+
+- **location:** `docs/SymbolicTableaus.jl:44-47`
+- **evidence:** `grep -rn tableaus_markdown docs` finds only its definition. The hand-written
+  pages `gauss.md`, `radau1.md`, `radau2.md` and `lobatto.md` called it from `@eval` blocks; the
+  generated family pages that replace them call `symtype` and the `text/markdown` method of the
+  module, and no `@eval` block. The module docstring (`docs/SymbolicTableaus.jl:1`) and the
+  docstring of `tableaus_markdown` still name `@eval` blocks. A fix: remove `tableaus_markdown`
+  and describe the module as the `text/markdown` method of SymPy tableaus.
+- **kind:** dead code
+- **found:** 2026-11-29; the module moves verbatim out of `docs/make.jl`, as the spec of the
+  family pages decides
