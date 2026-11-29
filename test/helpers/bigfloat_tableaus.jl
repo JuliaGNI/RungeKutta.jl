@@ -1,7 +1,7 @@
 # The checks of the BigFloat Gauss, Radau and Lobatto tableaus and pairs that
 # test/tableaus/gauss.jl, radau.jl, lobatto.jl, prk.jl and prk_bigfloat.jl share. Each file
-# includes this one after its `using` lines, so the names of RungeKutta and Test resolve in the
-# file's module.
+# includes this one after `using RungeKutta` and `using Test`, so the names of RungeKutta and
+# Test resolve in the file's module.
 
 # The BigFloat tableau of `f` with `s` stages at 256 bits: its classical order is its stated one,
 # its predicates are those of the Float64 tableau, and its entries are accurate. Each entry is
