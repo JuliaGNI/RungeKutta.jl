@@ -133,8 +133,8 @@ computed from the coefficients by the diagnostics of RungeKutta.jl:
   rooted trees by [`computed_order`](@ref), with the marks of the single tableaus. The order
   conditions use the row sums of the coefficients of `q` and `p`, not their stored nodes, so
   these orders are orders on an autonomous problem. On a non-autonomous problem the order can be
-  lower where the column `A𝟙 = c` reads "no" for `q` or `p` on the single-tableau family page of
-  its section, which the section of the pair links, or where the nodes of `q` and `p` differ.
+  lower where the nodes of `q` and `p` differ, or where the column `A𝟙 = c` reads "no" for `q` or
+  `p` on the single-tableau family page of that tableau, which the section of the pair links.
 - Order of `q` and order of `p`: the classical orders of the two tableaus.
 - Oscillator interval: the supremum of the ``r ≥ 0`` such that the amplification matrix of one
   step on the harmonic oscillator has spectral radius at most 1 for every step ``ν = h ω`` in
