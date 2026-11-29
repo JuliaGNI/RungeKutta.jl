@@ -23,6 +23,8 @@ makedocs(
         "Runge-Kutta Methods" => "rungekutta.md",
         "Tableau" => "tableau.md",
         "Diagnostics" => "diagnostics.md",
+        "Order Conditions" => "order_conditions.md",
+        "Stability" => "stability.md",
         "Tabulated Methods" => "methods.md",
         "Explicit Methods" => "explicit.md",
         "Diagonally Implicit Methods" => "diagonally_implicit.md",
