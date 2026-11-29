@@ -3,6 +3,8 @@ using Test
 
 using RungeKutta: name, order, nstages, coefficients, weights, nodes
 
+include("../helpers/bigfloat_tableaus.jl")
+
 @testset "$(rpad("Partitioned Tableaus",80))" begin
     @test typeof(PartitionedTableau(:PRK4, TableauRK4(), TableauRK4())) <:
           PartitionedTableau
@@ -166,24 +168,6 @@ using RungeKutta: name, order, nstages, coefficients, weights, nodes
     @test isfullyimplicit(TableauLobattoIIICIIIC̄(3))
     @test isfullyimplicit(TableauLobattoIIIC̄IIIC(2))
     @test isfullyimplicit(TableauLobattoIIIC̄IIIC(3))
-end
-
-# The classical order of a BigFloat pair at 256 bits is its stated order, for the pair and for
-# each of its two tableaus. The pair is built and judged at one precision, because the default
-# rtol of the diagnostics follows the current precision.
-function _test_bigfloat_pair(f, s)
-    setprecision(BigFloat, 256) do
-        tab = f(BigFloat, s)
-        @test eltype(tab.q) == eltype(tab.p) == BigFloat
-
-        co = computed_order(tab)
-        @test co.order == order(tab)
-        @test co.exact
-        @test co.q.order == order(tab)
-        @test co.q.exact
-        @test co.p.order == order(tab)
-        @test co.p.exact
-    end
 end
 
 # The pairs at s = 6 take 10 to 14 s each and are in the `slow` file prk_bigfloat.jl.

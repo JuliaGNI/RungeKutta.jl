@@ -1,6 +1,7 @@
-# The checks of the BigFloat Gauss, Radau and Lobatto tableaus that test/tableaus/gauss.jl,
-# radau.jl and lobatto.jl share. Each file includes this one after `using RungeKutta` and
-# `using Test`, so the names of RungeKutta and Test resolve in the file's module.
+# The checks of the BigFloat Gauss, Radau and Lobatto tableaus and pairs that
+# test/tableaus/gauss.jl, radau.jl, lobatto.jl, prk.jl and prk_bigfloat.jl share. Each file
+# includes this one after its `using` lines, so the names of RungeKutta and Test resolve in the
+# file's module.
 
 # The BigFloat tableau of `f` with `s` stages at 256 bits: its classical order is its stated one,
 # its predicates are those of the Float64 tableau, and its entries are accurate. Each entry is
@@ -61,5 +62,23 @@ function _test_bigfloat_orders_at(f, s, p)
         @test co.order == order(tab)
         @test co.exact
         @test stage_order(tab) == stage_order(f(Float64, s))
+    end
+end
+
+# The classical order of the BigFloat pair of `f` with `s` stages at 256 bits is its stated order,
+# for the pair and for each of its two tableaus. The pair is built and judged at one precision,
+# because the default rtol of the diagnostics follows the current precision.
+function _test_bigfloat_pair(f, s)
+    setprecision(BigFloat, 256) do
+        tab = f(BigFloat, s)
+        @test eltype(tab.q) == eltype(tab.p) == BigFloat
+
+        co = computed_order(tab)
+        @test co.order == order(tab)
+        @test co.exact
+        @test co.q.order == order(tab)
+        @test co.q.exact
+        @test co.p.order == order(tab)
+        @test co.p.exact
     end
 end
