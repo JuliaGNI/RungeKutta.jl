@@ -167,3 +167,36 @@ using RungeKutta: name, order, nstages, coefficients, weights, nodes
     @test isfullyimplicit(TableauLobattoIIIC̄IIIC(2))
     @test isfullyimplicit(TableauLobattoIIIC̄IIIC(3))
 end
+
+# The classical order of a BigFloat pair at 256 bits is its stated order, for the pair and for
+# each of its two tableaus. The pair is built and judged at one precision, because the default
+# rtol of the diagnostics follows the current precision.
+function _test_bigfloat_pair(f, s)
+    setprecision(BigFloat, 256) do
+        tab = f(BigFloat, s)
+        @test eltype(tab.q) == eltype(tab.p) == BigFloat
+
+        co = computed_order(tab)
+        @test co.order == order(tab)
+        @test co.exact
+        @test co.q.order == order(tab)
+        @test co.q.exact
+        @test co.p.order == order(tab)
+        @test co.p.exact
+    end
+end
+
+@testset "$(rpad("BigFloat partitioned tableaus",80))" begin
+    for s in 1:6
+        _test_bigfloat_pair(PartitionedTableauGauss, s)
+    end
+
+    for f in (TableauLobattoIIIAIIIB, TableauLobattoIIIBIIIA, TableauLobattoIIIAIIIĀ,
+        TableauLobattoIIIBIIIB̄, TableauLobattoIIICIIIC̄, TableauLobattoIIIC̄IIIC,
+        TableauLobattoIIIDIIID̄, TableauLobattoIIIEIIIĒ, TableauLobattoIIIFIIIF̄,
+        TableauLobattoIIIF̄IIIF, TableauLobattoIIIGIIIḠ)
+        for s in 2:6
+            _test_bigfloat_pair(f, s)
+        end
+    end
+end

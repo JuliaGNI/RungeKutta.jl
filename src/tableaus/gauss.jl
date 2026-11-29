@@ -44,8 +44,11 @@ Prescribing no node leaves all $2s$ parameters free, which is what gives the met
 order $2s$.
 
 """ * reference(Val(:Gauss)) function TableauGauss(::Type{T}, s) where {T}
-    Tableau{T}(:Gauss, 2s, gauss_coefficients(s), gauss_legendre_weights(BigFloat, s),
-        gauss_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        (gauss_coefficients(s), gauss_legendre_weights(BigFloat, s),
+            gauss_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:Gauss, 2s, abc...; R∞ = (-1)^s)
 end
 
 TableauGauss(s) = TableauGauss(Float64, s)

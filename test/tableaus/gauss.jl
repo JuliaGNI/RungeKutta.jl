@@ -6,6 +6,15 @@ include("../helpers/symtype.jl")
 import QuadratureRules: gauss_legendre_nodes, gauss_legendre_weights
 import RungeKutta.Tableaus: gauss_coefficients
 
+# The caller's precision holds after a call, at the global precision. This testset runs before any
+# other constructor call of the file and stops at its first failure: a constructor that leaves the
+# precision raised would make every later call slower.
+@testset failfast=true "$(rpad("BigFloat precision of the Gauss constructor",80))" begin
+    p = precision(BigFloat)
+    TableauGauss(BigFloat, 2)
+    @test precision(BigFloat) == p
+end
+
 @testset "$(rpad("Gauss Tableaus",80))" begin
     function _getTableauGLRK1(T = Float64)
         a = reshape([1//2], (1, 1))
@@ -249,4 +258,62 @@ import RungeKutta.Tableaus: gauss_coefficients
             @test sum(b .* c .^ k) ≈ 1 / BigFloat(k+1) atol=1E-60
         end
     end
+end
+
+# The BigFloat tableau of `f` with `s` stages at 256 bits: its classical order is its stated one,
+# its predicates are those of the Float64 tableau, and its entries are accurate. Each entry is
+# rounded once to the caller's precision, so it lies within 0.5 eps(BigFloat) of the entry built
+# at 1024 bits, and A𝟙 adds the rounding of at most six terms: the bounds are eps(BigFloat) for
+# an entry and 2eps(BigFloat) for A𝟙 - c. The tableau is built and judged at one precision,
+# because the default rtol of the diagnostics follows the current precision.
+function _test_bigfloat_tableau(f, s)
+    setprecision(BigFloat, 256) do
+        tab = f(BigFloat, s)
+        ref = f(Float64, s)
+        @test eltype(tab) == BigFloat
+
+        co = computed_order(tab)
+        @test co.order == order(tab)
+        @test co.exact
+        @test stage_order(tab) == stage_order(ref)
+        @test isconsistent(tab) == isconsistent(ref)
+        @test linear_order(tab) == linear_order(ref)
+        @test issymmetric(tab) == issymmetric(ref)
+        @test issymplectic(tab) == issymplectic(ref)
+
+        exact = setprecision(() -> f(BigFloat, s), BigFloat, 1024)
+        for (x, y) in ((tab.a, exact.a), (tab.b, exact.b), (tab.c, exact.c))
+            @test maximum(abs.(x .- y)) <= eps(BigFloat)
+            # rounded to nearest: within half a unit in the last place of the entry, where the
+            # entry is not round-off of an exact zero; the factor 1 + 2^-20 allows for the error
+            # of the value computed at twice the precision, which is far smaller
+            @test all(abs(xᵢ - yᵢ) <= eps(xᵢ) / 2 * (1 + 2.0^-20)
+            for (xᵢ, yᵢ) in zip(x, y) if abs(yᵢ) >= 1e-60)
+        end
+        if isconsistent(ref)
+            @test maximum(abs.(tab.a * ones(BigFloat, s) .- tab.c)) <= 2eps(BigFloat)
+        end
+    end
+end
+
+# The entries of the BigFloat tableau of `f` with `s` stages have the caller's precision p, and
+# the caller's precision holds again after the call.
+function _test_bigfloat_precision(f, s)
+    for p in (128, 256, 512)
+        setprecision(BigFloat, p) do
+            tab = f(BigFloat, s)
+            @test all(x -> precision(x) == p, tab.a)
+            @test all(x -> precision(x) == p, tab.b)
+            @test all(x -> precision(x) == p, tab.c)
+            @test precision(BigFloat) == p
+        end
+    end
+end
+
+@testset "$(rpad("BigFloat Gauss tableaus",80))" begin
+    for s in 1:6
+        _test_bigfloat_tableau(TableauGauss, s)
+    end
+
+    _test_bigfloat_precision(TableauGauss, 6)
 end
