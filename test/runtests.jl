@@ -10,6 +10,7 @@ if "core" in GROUPS
     @safetestset "Partitioned tableau" include("tableau_partitioned.jl")
     @safetestset "Rooted trees" include("rooted_trees.jl")
     @safetestset "Order conditions" include("order_conditions.jl")
+    @safetestset "Partitioned order conditions" include("order_conditions_partitioned.jl")
     @safetestset "Symmetry" include("symmetry.jl")
     @safetestset "Symplecticity" include("symplecticity.jl")
     @safetestset "Stability" include("stability.jl")

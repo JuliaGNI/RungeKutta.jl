@@ -37,6 +37,15 @@ change to the minor version may break compatibility.
   an autonomous problem `y' = f(y)` only: on `y' = f(t, y)` the method evaluates `f` at the stored
   nodes, and its order can be lower. The test suite compares the trees, their densities and
   symmetries and the elementary weights with RootedTrees.jl, a test dependency only.
+- The order conditions and the classical order of a `PartitionedTableau`, from bicoloured rooted
+  trees: `order_conditions(tab, p)` returns the residual of each bicoloured tree of order 1 to
+  `p`, and `computed_order(tab; pmax = 10)` returns the order of the pair, with its route and
+  whether it is exact, beside the computed order of each of its two tableaus as the fields `q`
+  and `p`. A node of the `q` equation takes the coefficients `a` and `b` of `tab.q`, a node of the
+  `p` equation those of `tab.p`. As for a single tableau, the trees use the row sums of the
+  coefficients, not the stored nodes, so the order is the order on an autonomous partitioned
+  problem. The order of a pair can be lower than the orders of both of its tableaus. The test
+  suite compares the trees and the elementary weights with RootedTrees.jl.
 - `stabilityplot(tab)` and `stabilityplot!(ax, tab)` plot the stability region of a tableau: the
   set where `|R(z)| ≤ 1` filled, its boundary, and the real and imaginary axes. They are a Makie
   recipe in the package extension `RungeKuttaMakieExt`, which loads with Makie, for example through

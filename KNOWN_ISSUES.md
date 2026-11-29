@@ -385,3 +385,38 @@ fixed; the fix goes in `CHANGELOG.md`.
   such as `x.has(zoo, oo, nan)`, needs SymPy in `src`, which the package does not depend on.
 - **kind:** found late
 - **found:** 2026-11-28
+
+### K36 · The `BigFloat` Lobatto IIIF and IIIG pairs with six stages miss their orders in `computed_order`
+
+- **location:** `src/tableaus/lobatto.jl:480`
+- **evidence:** at the default `rtol`, `computed_order(f(BigFloat, 6))` is
+  `(order = 1, route = :trees, exact = true)` for `TableauLobattoIIIFIIIF̄` and
+  `TableauLobattoIIIF̄IIIF`, and `(order = 2, route = :trees, exact = true)` for
+  `TableauLobattoIIIGIIIḠ`; the stated order of the three is 10, and the fields `q` and `p` give
+  the same orders. The largest residual of a bicoloured tree condition over its bound
+  `16eps(BigFloat) · |t| · |b_root|ᵀ|ψ|(t)` is 1.20 at the trees of order 2 for the two IIIF
+  pairs, and 1.07 at the trees of order 3 for IIIG–IIIḠ. `computed_order` of the single
+  `TableauLobattoIIIF(BigFloat, 6)` is 1 and of `TableauLobattoIIIG(BigFloat, 6)` is 2. In
+  `Float64`, `computed_order(f(Float64, 6))` is `(order = 10, route = :trees, exact = true)` for
+  `TableauLobattoIIIFIIIF̄` and `TableauLobattoIIIGIIIḠ`. The tests of the pairs use `BigFloat`
+  only up to five stages.
+- **kind:** found late
+- **found:** 2026-11-28; the same inaccuracy as K26
+
+### K37 · A tree condition whose residual and bound both overflow to `Inf` holds in `computed_order`
+
+- **location:** `src/order_conditions.jl:215`, `src/order_conditions_partitioned.jl:112`
+- **evidence:** a tree condition holds where `abs(r) <= rtol · |t| · |b|ᵀ|ψ|(t)`, and
+  `Inf <= Inf` is `true`. With `fm = floatmax(Float64)`,
+  `q = Tableau{Float64}(:big, 1, [0 0; fm fm], [0.5, 0.5], [0, 1.0])` and `p` the same with
+  `b = [0.25, 0.75]`, every residual of order 2 of
+  `order_conditions(PartitionedTableau(:x, q, p), 2)` is `Inf`, but
+  `computed_order(PartitionedTableau(:x, q, p); pmax = 4).order` and
+  `computed_order(q; pmax = 4).order` are 2, where the order is 1. The tableau with
+  `a = [0 0 0; 1e200 0 0; 0 1e200 0]`, `b = [1 − 2w, w, w]` and `w = 1/(4e200)` has the order
+  2; `computed_order` gives 2 in `BigFloat` and 3 in `Float64`, as a single tableau and as a pair
+  with itself. `_check_finite` refuses only non-finite coefficients, not an overflow in the stage
+  vectors. Whether a non-finite residual or bound fails the condition is not decided; the tests
+  use no such tableau.
+- **kind:** found late
+- **found:** 2026-11-28

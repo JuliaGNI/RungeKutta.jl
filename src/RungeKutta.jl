@@ -31,6 +31,7 @@ export coefficients, nodes, weights
 
 include("rooted_trees.jl")
 include("order_conditions.jl")
+include("order_conditions_partitioned.jl")
 
 export order_conditions,
        computed_order,
