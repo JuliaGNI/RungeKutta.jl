@@ -88,13 +88,15 @@ pair_slope(N1, N2, e1, e2) = log(e1 / e2) / log(BigFloat(N2) / N1)
 # The numbers of steps of each tableau, in the asymptotic range: every error is at least 1e-50,
 # far above round-off, and the slope of each consecutive pair is within 0.1 of the fit. They are
 # measured per tableau. Most tableaus reach that range at N = 16. The explicit trapezoidal rule
-# (Heun2, SSPRK2, and Lobatto III and IIIC̄ with two stages) reaches it at N = 32, and RK42, whose
-# slope rises from below, at N = 128 (3.66 between N = 24 and 32, 3.95 between 128 and 192).
+# (Heun2, SSPRK2, and Lobatto III and IIIC̄ with two stages) reaches it at N = 32. Two slopes rise
+# from below: Kraaijevanger–Spijker reaches the range at N = 64 (0.89 between N = 24 and 32, 0.97
+# between 64 and 96), and RK42 at N = 128 (3.66 between N = 24 and 32, 3.95 between 128 and 192).
 const STEPS = Dict{String, Vector{Int}}(
     "TableauHeun2" => [32, 48, 64, 96],
     "TableauSSPRK2" => [32, 48, 64, 96],
     "TableauLobattoIII(2)" => [32, 48, 64, 96],
     "TableauLobattoIIIC̄(2)" => [32, 48, 64, 96],
+    "TableauKraaijevangerSpijker" => [64, 96, 128, 192],
     "TableauRK42" => [128, 192, 256, 384])
 steps(c::Case) = get(STEPS, label(c), [16, 20, 24, 32])
 

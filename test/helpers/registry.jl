@@ -1,8 +1,9 @@
 # The registry of the tabulated tableaus, shared by `test/tableaus/registry.jl`,
-# `test/tableaus/observed_order.jl` and `test/tableaus/coefficients.jl`: every single tableau and
-# every partitioned pair that the package tabulates, the closed forms of their properties, and the
-# table `BROKEN` of the cases that fail at the default `rtol` in `BigFloat` because the 256-bit
-# coefficients of their constructors are not accurate to `eps(BigFloat)`.
+# `test/tableaus/observed_order.jl`, `test/tableaus/coefficients.jl` and
+# `scripts/checksum_tableaus.jl`: every single tableau and every partitioned pair that the package
+# tabulates, the closed forms of their properties, and the table `BROKEN` of the cases that fail at
+# the default `rtol` in `BigFloat` because the 256-bit coefficients of their constructors are not
+# accurate to `eps(BigFloat)`.
 
 using RungeKutta
 
@@ -16,6 +17,9 @@ build(f, s, ::Type{T}) where {T} = s === nothing ? f(T) : f(T, s)
 build((f, s)::Case, ::Type{T}) where {T} = build(f, s, T)
 label(f, s) = s === nothing ? string(nameof(f)) : string(nameof(f), "(", s, ")")
 label((f, s)::Case) = label(f, s)
+
+# the entries of a matrix row by row, the order of `a` in the reference file of the coefficients
+rowmajor(a) = vec(permutedims(a))
 
 # the functions of `TableauList`, each once: the 15 explicit tableaus and 8 implicit ones
 const LIST_SINGLES = Function[f for f in unique(values(TableauList))]

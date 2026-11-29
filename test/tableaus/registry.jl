@@ -159,7 +159,7 @@ oracle_bound(t, ::Type{T}, Φabs) where {T} = 16 * RungeKutta.tree_order(t) * ep
 end
 
 @testset "$(rpad("Registry: RootedTrees.jl as an oracle of the pairs",80))" begin
-    ntrees = sum(n -> length(RungeKutta.bicolored_trees(n)), 1:6)
+    ntrees = sum(n -> length(collect(RootedTrees.BicoloredRootedTreeIterator(n))), 1:6)
     for c in PAIRS, T in row_types(c)
 
         tab = build(c, T)

@@ -476,7 +476,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K41 · The observed-order test cannot tell which problem the seven tableaus with c ≠ A𝟙 run on
 
-- **location:** `test/tableaus/observed_order.jl:109`
+- **location:** `test/tableaus/observed_order.jl:111`
 - **evidence:** the test runs Lobatto IIIB, IIIĀ, IIIE, IIIĒ, IIIF̄, IIIG and IIIḠ with two stages
   on the autonomised problem, where the nodes `c` are never read. Each has `sum(b .* c) == 1/2`
   and the order 2, so the problem as given gives the same slope: at N = 16, 20, 24 and 32 the

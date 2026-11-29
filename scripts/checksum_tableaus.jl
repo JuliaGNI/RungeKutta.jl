@@ -22,8 +22,6 @@ include(joinpath(@__DIR__, "..", "test", "helpers", "registry.jl"))
 precision(BigFloat) == 256 ||
     error("the reference values are written at the BigFloat precision 256")
 
-rowmajor(a) = vec(permutedims(a))
-
 coefficient_string(x::Float64) = repr(x)
 coefficient_string(x::BigFloat) = string(x)
 coefficient_string(x::Rational{BigInt}) = string(numerator(x), "//", denominator(x))

@@ -13,8 +13,6 @@ include("../helpers/registry.jl")
 # 2^-255, the eps of 256 bits, as a fixed number for BigFloat.
 const REFERENCE = TOML.parsefile(joinpath(@__DIR__, "coefficients.toml"))
 
-rowmajor(a) = vec(permutedims(a))
-
 parse_coefficient(::Type{Float64}, x) = parse(Float64, x)
 parse_coefficient(::Type{BigFloat}, x) = BigFloat(x; precision = 256)
 function parse_coefficient(::Type{QQ}, x)
