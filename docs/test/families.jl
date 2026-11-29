@@ -43,7 +43,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
 
     # the cells after the method cell of the one row of the entry `(f, s)` on `text`
     function cells(text, f, s)
-        rs = rows(section(text, FP.label(f, s)), FP.method_cell(f, s))
+        rs = rows(text, FP.method_cell(f, s))
         @assert length(rs) == 1
         return rs[1][2:end]
     end
@@ -172,6 +172,26 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test on_page == string.(nameof.(explicit))
     end
 
+    @testset "one property table per family page" begin
+        for page in FP.PAGES
+            t = text[page.file]
+            header = FP.table_row(page.pairs ? FP.PAIR_HEADER : FP.METHOD_HEADER)
+            @test count(header, t) == 1
+            # the rows follow the data order of the page
+            first_cells = [strip(split(l, "|")[2])
+                           for l in split(t, '\n') if startswith(l, "| [`")]
+            @test first_cells ==
+                  [FP.method_cell(fam.f, s) for fam in page.families
+                   for s in FP.entries(fam)]
+            # the table comes before the first section, and no section holds a table row
+            @test findfirst(header, t)[1] < findfirst("\n## ", t)[1]
+            for fam in page.families, s in FP.entries(fam)
+
+                @test !occursin("\n| ", section(t, FP.label(fam.f, s)))
+            end
+        end
+    end
+
     @testset "G3, G5, golden rows" begin
         golden = [
             (TableauExplicitMidpoint, nothing,
@@ -202,6 +222,8 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
             @test got[[1:14; 16]] == want[[1:14; 16]]
             @test isapprox(parse(Float64, got[15]), parse(Float64, want[15]); rtol = 1e-3)
         end
+        # the B count reaches its cap 2s, above s + 2
+        @test entry_cells(TableauGauss, 4)[6] == "B(8) C(4) D(4)"
     end
 
     @testset "G7, stated and computed" begin
@@ -215,8 +237,11 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
                    "computed from its order conditions is 2."
         @test count(==(sentence), split(md, '\n')) == 1
         @test count(l -> startswith(l, "The stated order"), split(md, '\n')) == 1
-        @test !occursin("The stated order", section(text["explicit.md"], "TableauRK416"))
-        @test !occursin("The stated order", section(text["radau1.md"], "TableauRadauIB(2)"))
+        # every stated order equals its classical order, so no page holds the sentence; the
+        # linear order of RadauIB(2) is higher, and gives none either
+        @test all(!occursin("The stated order", text[f]) for f in family_files)
+        @test FP.stated_sentence("TableauRadauIB(2)", FP.entry_record(TableauRadauIB, 2)) ==
+              ""
         judging = r"\b(best|better|worse|worst|wrong|incorrect|superior|inferior)\b"i
         @test all(!occursin(judging, t) for t in values(text))
     end
@@ -350,6 +375,24 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
             @test length(mathblock(sec)) == (page.pairs ? 2 : 1)
             @test count("```@example", sec) == (page.pairs ? 0 : 1)
         end
+        # a pair section links to the sections of q and p and shows their tableaus, in this order
+        for (page, f, s) in pair_entries
+            pt = FP.build(f, s, Float64)
+            fq, fp = lookup[(pt.q.name, s)], lookup[(pt.p.name, s)]
+            sec = section(text[page.file], FP.label(f, s))
+            @test occursin(
+                "The tableaus `q` and `p` of this pair are " *
+                "[`$(FP.label(fq, s))`](@ref $(FP.anchor(fq, s))) and " *
+                "[`$(FP.label(fp, s))`](@ref $(FP.anchor(fp, s))).",
+                sec)
+            @test mathblock(sec) ==
+                  [mathblock(FP.tableau_markdown(fq, s));
+                   mathblock(FP.tableau_markdown(fp, s))]
+        end
+        @test occursin(
+            "[`TableauLobattoIIIA(2)`](@ref family-TableauLobattoIIIA-2) and " *
+            "[`TableauLobattoIIIB(2)`](@ref family-TableauLobattoIIIB-2).",
+            section(text["partitioned.md"], "TableauLobattoIIIAIIIB(2)"))
     end
 
     @testset "G3, the plot call" begin
@@ -361,7 +404,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test !occursin("stabilityplot(", text["partitioned.md"])
         @test !occursin("R(∞)", text["partitioned.md"])
         sec = section(text["lobatto.md"], "TableauLobattoIIIA(3)")
-        @test occursin("save(\"family-lobatto-TableauLobattoIIIA-3.png\", fig)", sec)
+        @test occursin("\nsave(\"family-lobatto-TableauLobattoIIIA-3.png\", fig) # hide\n", sec)
         @test occursin("](family-lobatto-TableauLobattoIIIA-3.png)", sec)
     end
 
@@ -431,6 +474,17 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test FP.number_cell(big(1) // 0) == "∞"
         @test FP.number_cell(-Inf) == "-∞"
         @test FP.number_cell(-0.0) == "0"
+        @test FP.number_cell(-big(1) // 2) == "-1/2"
+        @test FP.number_cell(big"1e400") == "∞"
+        @test FP.number_cell(-big"1e400") == "-∞"
+        @test FP.errconst_cell(big"0.004331234") == "0.004331"
+        @test FP.errconst_cell(1.5) == "1.5"
+        # the stiffly-accurate test defaults to 16eps(T) for a floating-point T
+        sa = Tableau{Float64}(:sa, 1, [0.0 0.0; 0.5 0.5+2eps()], [0.5, 0.5], [0.0, 1.0])
+        @test FP.isstifflyaccurate(sa)
+        @test !FP.isstifflyaccurate(sa; atol = 0, rtol = 0)
+        @test !FP.isstifflyaccurate(Tableau{QQ}(:sa, 1, [0 0; 1//2 1//2 + 1//10^30],
+            [1//2, 1//2], [0, 1]))
         @test FP.slug("TableauLobattoIIIB̄IIIḠ") == "TableauLobattoIIIBbarIIIGbar"
         @test occursin(r"^ArgumentError: no ASCII slug for Tableauα$",
             errmsg(() -> FP.slug("Tableauα")))
@@ -449,6 +503,16 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
             r"^ArgumentError: a coefficient of .*\(2\) differs from the constructor$",
             errmsg(() -> FP.sym_tableau(radau, 2)))
         delete!(FP.FAMILY_COEFFICIENTS, radau)
+        # the bound of that check is 1e-60: a coefficient off by 1e-50 is refused
+        gauss = (T, s) -> TableauGauss(T, s)
+        FP.FAMILY_COEFFICIENTS[gauss] = (S, s) -> begin
+            a, b, c = FP.FAMILY_COEFFICIENTS[TableauGauss](S, s)
+            (a .+ FP.Sym(1) / FP.Sym(10)^50, b, c)
+        end
+        @test occursin(
+            r"^ArgumentError: a coefficient of .*\(2\) differs from the constructor$",
+            errmsg(() -> FP.sym_tableau(gauss, 2)))
+        delete!(FP.FAMILY_COEFFICIENTS, gauss)
 
         # the decimal tableaus are the four Radau tableaus with four stages
         decimal = [(f, s)

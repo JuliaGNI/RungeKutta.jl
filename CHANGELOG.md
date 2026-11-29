@@ -54,14 +54,15 @@ change to the minor version may break compatibility.
   window, also when it excludes 0.
 - The documentation has one generated page per family of tableaus: explicit, diagonally implicit
   and other implicit methods of `TableauList`, Gauss, Radau I, Radau II, Lobatto III and the
-  partitioned tableaus. For each method, a page shows a table of its properties, computed by the
-  diagnostics of the package (the stated order `order(tab)`, the classical, linear and stage
+  partitioned tableaus. Each page has one table with a row of properties for each method, computed
+  by the diagnostics of the package (the stated order `order(tab)`, the classical, linear and stage
   orders, the simplifying assumptions B, C and D, `A𝟙 = c`, `R(∞)` from the stability function,
   A-, L- and algebraic stability, symmetry, symplecticity, stiff accuracy and the error constant),
-  its tableau with exact SymPy coefficients where SymPy gives them, and the plot of its stability
-  region; a pair shows its order and the orders of its two tableaus, its interval on the harmonic
-  oscillator, symmetry and symplecticity. Each property is computed in `Rational{BigInt}` where the
-  coefficients are rational with denominators below 2^64, and otherwise in `BigFloat` with the
+  and a section for each method with its tableau, with exact SymPy coefficients where SymPy gives
+  them, and the plot of its stability region; a pair shows its order and the orders of its two
+  tableaus, its interval on the harmonic oscillator, symmetry and symplecticity. Each property is
+  computed in `Rational{BigInt}` where the coefficients are rational with denominators below 2^64,
+  and otherwise in `BigFloat` with the
   tolerance `1e-60`; the last column names the arithmetic. The pages cover every exported
   constructor, Gauss with 1 to 4 stages and the other families with 2 to 4, and now also Lobatto
   III and the seven barred Lobatto tableaus. `docs/families.jl` writes them, and `methods.md`, from

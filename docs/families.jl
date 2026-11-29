@@ -1,10 +1,11 @@
 """
 The generator of the family pages and of `methods.md`.
 
-For each method of a family, it computes the properties with the diagnostics of RungeKutta.jl,
-builds the tableau with SymPy coefficients where SymPy gives them, and writes the property
-table, the tableau and an `@example` block with the stability plot. `write_pages(dir)` writes
-the nine pages into `dir`; `docs/make.jl` calls it before `makedocs`.
+For each method of a family, it computes the properties with the diagnostics of RungeKutta.jl
+and builds the tableau with SymPy coefficients where SymPy gives them. Each page holds one
+property table with a row for each method, and a section for each method: the tableau and an
+`@example` block with the stability plot of a single tableau, or the two tableaus of a pair.
+`write_pages(dir)` writes the nine pages into `dir`; `docs/make.jl` calls it before `makedocs`.
 """
 module FamilyPages
 
@@ -13,6 +14,7 @@ using QuadratureRules: gauss_legendre_nodes, gauss_legendre_weights,
                        lobatto_legendre_nodes, lobatto_legendre_weights,
                        radau_legendre_nodes, radau_legendre_weights
 using RungeKutta
+using RungeKutta: _default_tolerance, _leading_count
 using RungeKutta.Tableaus: gauss_coefficients, radau_1_coefficients, radau_2_coefficients,
                            lobatto_a_coefficients, lobatto_b_coefficients,
                            lobatto_c_coefficients, lobatto_c̄_coefficients,
@@ -31,11 +33,6 @@ const DOCS_RTOL = big"1e-60"
 
 "The first lines of every generated page."
 const MARKER = "```@meta\nEditURL = \"../families.jl\"\n```\n"
-
-"The words of ranking or judgement that no generated page holds."
-const JUDGING_WORDS = (
-    "best", "better", "worse", "worst", "wrong", "incorrect", "superior",
-    "inferior")
 
 # --- the data ------------------------------------------------------------------------------
 
@@ -84,8 +81,9 @@ function aliases(f::Function)
 end
 
 const SINGLE_INTRO = """
-Each section lists the properties of one tableau, its coefficients and its stability region.
-The properties are computed from the coefficients by the diagnostics of RungeKutta.jl:
+The table lists the properties of each tableau, and the section of each tableau below it shows
+its coefficients and its stability region. The properties are computed from the coefficients by
+the diagnostics of RungeKutta.jl:
 
 - Stated order: `order(tab)`, the order that the constructor stores.
 - Classical order: the order computed from the order conditions of the rooted trees by
@@ -117,9 +115,9 @@ The tableaus are shown with exact coefficients where SymPy gives them. The stabi
 """
 
 const PAIR_INTRO = """
-Each section lists the properties of one partitioned tableau, a pair of the tableaus `q` and
-`p`, and the coefficients of both. The properties are computed from the coefficients by the
-diagnostics of RungeKutta.jl:
+The table lists the properties of each partitioned tableau, a pair of the tableaus `q` and `p`,
+and the section of each pair below it shows the coefficients of both. The properties are
+computed from the coefficients by the diagnostics of RungeKutta.jl:
 
 - Stated order: `order(tab)`, the order that the constructor stores.
 - Classical order: the order of the pair computed from the order conditions of the bicoloured
@@ -234,18 +232,6 @@ end
 "Return the route of the entry `(f, s)`: `:exact` or `:BigFloat`."
 route(f, s) = small_denominators(build(f, s, QQ)) ? :exact : :BigFloat
 
-"Return the largest `k ≤ n` such that `predicate(j)` holds for every `j ≤ k`."
-function leading_count(predicate, n)
-    k = 0
-    while k < n && predicate(k + 1)
-        k += 1
-    end
-    return k
-end
-
-default_tolerance(::Type{T}) where {T <: AbstractFloat} = 16eps(T)
-default_tolerance(::Type{T}) where {T <: Rational} = zero(T)
-
 """
     isstifflyaccurate(tab; atol, rtol)
 
@@ -253,8 +239,8 @@ Return whether the last row of the coefficients of `tab` equals its weights, `a[
 for every `j`, compared with `isapprox`. The defaults are `16eps(T)` for a floating-point `T`
 and zero for a rational one.
 """
-function isstifflyaccurate(tab::Tableau{T}; atol = default_tolerance(T),
-        rtol = default_tolerance(T)) where {T}
+function isstifflyaccurate(tab::Tableau{T}; atol = _default_tolerance(T),
+        rtol = _default_tolerance(T)) where {T}
     return all(isapprox(tab.a[tab.s, j], tab.b[j]; atol = atol, rtol = rtol)
     for j in 1:(tab.s))
 end
@@ -278,9 +264,9 @@ function method_record(tab::Tableau{T}; rtol = nothing) where {T}
         classical = computed_order(tab; kw...),
         linear = linear_order(tab; kw...),
         stage = stage_order(tab; kwa...),
-        B = leading_count(k -> check_order_conditions_b(tab, k; kwa...), 2s),
-        C = leading_count(k -> all(check_order_conditions_c(tab, k; kwa...)), s),
-        D = leading_count(k -> all(check_order_conditions_d(tab, k; kwa...)), s),
+        B = _leading_count(k -> check_order_conditions_b(tab, k; kwa...), 2s),
+        C = _leading_count(k -> all(check_order_conditions_c(tab, k; kwa...)), s),
+        D = _leading_count(k -> all(check_order_conditions_d(tab, k; kwa...)), s),
         consistent = isconsistent(tab; kwa...),
         rinf = stability_at_infinity(tab; kw...),
         astable = isastable(tab; kw...),
@@ -355,9 +341,10 @@ function number_cell(x::Rational)
 end
 
 function number_cell(x::AbstractFloat)
-    isinf(x) && return x > 0 ? "∞" : "-∞"
-    iszero(x) && return "0"
-    return @sprintf("%.6g", Float64(x))
+    y = Float64(x)
+    isinf(y) && return y > 0 ? "∞" : "-∞"
+    iszero(y) && return "0"
+    return @sprintf("%.6g", y)
 end
 
 errconst_cell(x) = @sprintf("%.4g", Float64(x))
@@ -409,7 +396,7 @@ Return the property table of `rows`, each a named tuple `(cell, label, record)`,
 sentences of [`stated_sentence`](@ref).
 """
 function table_markdown(rows)
-    pairs = first(rows).record isa NamedTuple && haskey(first(rows).record, :interval)
+    pairs = haskey(first(rows).record, :interval)
     header = pairs ? PAIR_HEADER : METHOD_HEADER
     io = IOBuffer()
     print(io, table_row(header))
@@ -513,8 +500,7 @@ end
 "The Radau tableaus with four stages or more, whose exact coefficients are not shown."
 function isdecimal(f, s)
     s !== nothing && s >= 4 &&
-        any(g -> f === g,
-            (TableauRadauIA, TableauRadauIB, TableauRadauIIA, TableauRadauIIB))
+        f in (TableauRadauIA, TableauRadauIB, TableauRadauIIA, TableauRadauIIB)
 end
 
 const DECIMAL_SENTENCE = "Three nodes of this tableau are the roots of a cubic polynomial, " *
@@ -591,11 +577,11 @@ function plot_markdown(page::Page, f, s)
     return """
     ```@example family-$(page_name(page))
     fig = stabilityplot($call; axis = (; aspect = DataAspect()))
-    save("$png", fig)
+    save("$png", fig) # hide
     nothing # hide
     ```
 
-    ![The stability region of `$(label(f, s))`]($png)
+    ![Stability region of $(label(f, s))]($png)
     """
 end
 
@@ -624,9 +610,6 @@ end
 function section_markdown(page::Page, f, s, lookup)
     io = IOBuffer()
     print(io, "## [`$(label(f, s))`](@id $(anchor(f, s)))\n\n")
-    print(io, table_markdown([(cell = method_cell(f, s), label = label(f, s),
-        record = entry_record(f, s))]))
-    print(io, "\n")
     if page.pairs
         tab = build(f, s, Float64)
         fq, fp = lookup[(tab.q.name, tab.s)], lookup[(tab.p.name, tab.s)]
@@ -643,8 +626,9 @@ end
 """
     page_markdown(page, pages = PAGES)
 
-Return the Markdown of `page`, with the pairs' tableaus taken from the single families of
-`pages`.
+Return the Markdown of `page`: one property table with a row for each entry, in the order of
+the page, then one section for each entry. The pairs' tableaus are taken from the single
+families of `pages`.
 """
 function page_markdown(page::Page, pages = PAGES)
     lookup = single_lookup(pages)
@@ -653,6 +637,10 @@ function page_markdown(page::Page, pages = PAGES)
         page.pairs ? PAIR_INTRO : SINGLE_INTRO, "\n")
     page.pairs || print(io, "```@setup family-$(page_name(page))\n",
         "using RungeKutta, CairoMakie\nCairoMakie.activate!(type = \"png\")\n```\n\n")
+    rows = [(cell = method_cell(fam.f, s), label = label(fam.f, s),
+                record = entry_record(fam.f, s))
+            for fam in page.families for s in entries(fam)]
+    print(io, table_markdown(rows), "\n")
     for fam in page.families, s in entries(fam)
 
         print(io, section_markdown(page, fam.f, s, lookup))
