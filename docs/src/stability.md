@@ -257,13 +257,13 @@ A tableau is algebraically stable where its weights are nonnegative, $b_i ≥ 0$
 ```math
 M = B A + A^T B - b b^T , \qquad B = \mathrm{diag}(b) ,
 ```
-is positive semidefinite [BurrageButcher:1979](@cite), [Crouzeix:1979](@cite). For an algebraically stable
-tableau, the distance between two numerical solutions does not grow from one step to the next on
-a problem with $\langle f(y) - f(z), y - z \rangle ≤ 0$ for all $y$ and $z$. [`algebraic_stability_matrix`](@ref) returns $M$,
-computed in the element type of the tableau with no tolerance, and
-[`isalgebraicallystable`](@ref) decides the property. $M = 0$ for a symplectic tableau, such as
-the implicit midpoint tableau. The Lobatto IIIA tableau with two stages, the trapezoidal rule, has
-an indefinite $M$:
+is positive semidefinite [BurrageButcher:1979](@cite), [Crouzeix:1979](@cite). For an
+algebraically stable tableau, the distance between two numerical solutions does not grow from one
+step to the next on a problem with $\langle f(y) - f(z), y - z \rangle ≤ 0$ for all $y$ and $z$.
+[`algebraic_stability_matrix`](@ref) returns $M$, computed in the element type of the tableau with
+no tolerance, and [`isalgebraicallystable`](@ref) decides the property. $M = 0$ for a symplectic
+tableau, such as the implicit midpoint tableau. The Lobatto IIIA tableau with two stages, the
+trapezoidal rule, has an indefinite $M$:
 
 ```jldoctest stab
 julia> algebraic_stability_matrix(TableauLobattoIIIA(QQ, 2))
@@ -288,15 +288,14 @@ false
 
 ## Partitioned tableaus
 
-The stability of a [`PartitionedTableau`](@ref) is measured on the harmonic oscillator
-instead of the test equation. On the harmonic oscillator
-$\dot{q} = p$, $\dot{p} = -ω^2 q$, with the tableau `q` acting on $\dot{q}$ and the tableau `p`
-on $\dot{p}$, one step of size $h$ multiplies $(ω q, p)$ by a $2 × 2$ amplification matrix
-$M(ν)$, $ν = h ω$. [`imaginary_stability_interval`](@ref) of a `PartitionedTableau` returns the
-supremum of the $r ≥ 0$ such that the spectral radius of $M(ν)$ is at most 1 for every
-$ν ∈ [0, r]$. For a tableau paired with itself, it is the imaginary stability interval of that
-tableau, up to round-off in a floating-point type. The interval
-of the Gauß pair with three stages has no bound:
+The stability of a [`PartitionedTableau`](@ref) is measured on the harmonic oscillator instead of
+the test equation. On the harmonic oscillator $\dot{q} = p$, $\dot{p} = -ω^2 q$, with the tableau
+`q` acting on $\dot{q}$ and the tableau `p` on $\dot{p}$, one step of size $h$ multiplies
+$(ω q, p)$ by a $2 × 2$ amplification matrix $M(ν)$, $ν = h ω$.
+[`imaginary_stability_interval`](@ref) of a `PartitionedTableau` returns the supremum of the
+$r ≥ 0$ such that the spectral radius of $M(ν)$ is at most 1 for every $ν ∈ [0, r]$. For a tableau
+paired with itself, it is the imaginary stability interval of that tableau, up to round-off in a
+floating-point type. The interval of the Gauß pair with three stages has no bound:
 
 ```jldoctest stab
 julia> isinf(imaginary_stability_interval(PartitionedTableauGauss(BigFloat, 3)))

@@ -13,8 +13,8 @@ and [Stability](stability.md), with examples on the tableaus of the package.
 
 The functions are generic in the element type of the tableau. In `Rational{BigInt}` the residuals
 are exact and the predicates decide exactly; in a floating-point type the predicates take a
-tolerance, with the default `16 * eps(T)`. One example, the Gauß tableau with three
-stages in `BigFloat`:
+tolerance, with the default `16 * eps(T)`. One example, the Gauß tableau with three stages in
+`BigFloat`:
 
 ```jldoctest
 julia> tab = TableauGauss(BigFloat, 3);
