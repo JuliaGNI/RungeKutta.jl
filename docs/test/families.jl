@@ -91,6 +91,10 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
     single_entries = [(page, f, s) for (page, f, s) in all_entries if !page.pairs]
     pair_entries = [(page, f, s) for (page, f, s) in all_entries if page.pairs]
 
+    @test Set((f, s) for (_, f, s) in single_entries if FP.isdecimal(f, s)) ==
+          Set((f, 4)
+    for f in (TableauRadauIA, TableauRadauIB, TableauRadauIIA, TableauRadauIIB))
+
     pagedir = mktempdir()
     paths = FP.write_pages(pagedir)
     text = Dict(basename(p) => read(p, String) for p in paths)
@@ -108,7 +112,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test length(pair_entries) == 37
     end
 
-    @testset "G2, coverage" begin
+    @testset "coverage" begin
         @test FP.check_coverage(FP.PAGES) === nothing
         @test length(exported) == 64
         @test length(exported_functions) == 43 + 12
@@ -152,7 +156,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test Set(page_names) == exported_names
     end
 
-    @testset "G2, the page of each tableau" begin
+    @testset "the page of each tableau" begin
         rk416 = rows(text["explicit.md"], FP.method_cell(TableauRK416, nothing))
         @test length(rk416) == 1
         @test occursin("[`TableauRK41`](@ref)", rk416[1][1])
@@ -192,7 +196,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         end
     end
 
-    @testset "G3, G5, golden rows" begin
+    @testset "golden rows" begin
         golden = [
             (TableauExplicitMidpoint, nothing,
                 "2, 2, 2, 2, 1, B(2) C(1) D(0), yes, ∞, no, no, no, no, no, no, 0.1718, exact"),
@@ -226,7 +230,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test entry_cells(TableauGauss, 4)[6] == "B(8) C(4) D(4)"
     end
 
-    @testset "G7, stated and computed" begin
+    @testset "stated and computed" begin
         fake = Tableau{QQ}(:Fake, 3, [0 0; 1//2 0], [0, 1], [0, 1//2])
         md = FP.table_markdown([(cell = "`Fake`", label = "Fake",
             record = FP.method_record(fake))])
@@ -246,7 +250,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test all(!occursin(judging, t) for t in values(text))
     end
 
-    @testset "G5, the route" begin
+    @testset "the route" begin
         exact = Set{Tuple{Function, Union{Nothing, Int}}}()
         for f in FP.tableau_list_functions()
             f in (TableauCrouzeix, TableauIRK3, TableauSRK3) || push!(exact, (f, nothing))
@@ -280,7 +284,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         end
     end
 
-    @testset "G5, the tolerance reaches every call" begin
+    @testset "the tolerance reaches every call" begin
         @test FP.DOCS_RTOL == big"1e-60"
         rtol = FP.DOCS_RTOL
         δ = big"1e-70"
@@ -328,7 +332,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test FP.method_record(g55; rtol).classical.order == 1
     end
 
-    @testset "G5, the cross-check against Float64" begin
+    @testset "the cross-check against Float64" begin
         for (_, f, s) in all_entries
             r64 = FP.record(FP.build(f, s, Float64))
             @test r64.arithmetic == "Float64"
@@ -345,7 +349,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         end
     end
 
-    @testset "G3, the tableaus" begin
+    @testset "the tableaus" begin
         maxerr(st, bt) = maximum(abs(FP.sym_to_big(x) - y)
         for (x, y) in zip([vec(st.a); st.b; st.c], [vec(bt.a); bt.b; bt.c]))
         for (_, f, s) in single_entries
@@ -395,7 +399,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
             section(text["partitioned.md"], "TableauLobattoIIIAIIIB(2)"))
     end
 
-    @testset "G3, the plot call" begin
+    @testset "the plot call" begin
         plotline(sec) = only(l for l in split(sec, '\n') if occursin("stabilityplot(", l))
         @test plotline(section(text["lobatto.md"], "TableauLobattoIIIA(3)")) ==
               "fig = stabilityplot(TableauLobattoIIIA(3); axis = (; aspect = DataAspect()))"
@@ -408,7 +412,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test occursin("](family-lobatto-TableauLobattoIIIA-3.png)", sec)
     end
 
-    @testset "G4, pairs" begin
+    @testset "pairs" begin
         golden = [
             (TableauLobattoIIIAIIIB, 2, "2, 2, 2, 2, 2, yes, yes, exact"),
             (TableauLobattoIIICIIIC̄, 2, "2, 2, 2, 2, 1.23607, no, yes, exact"),
@@ -434,7 +438,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test FP.pair_cells(hm)[4:5] == ["3", "2"]
     end
 
-    @testset "G6, methods.md" begin
+    @testset "methods.md" begin
         m = text["methods.md"]
         names = linked_names(m)
         @test Set(names) == exported_names
@@ -479,6 +483,8 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test FP.number_cell(-big"1e400") == "-∞"
         @test FP.errconst_cell(big"0.004331234") == "0.004331"
         @test FP.errconst_cell(1.5) == "1.5"
+        @test FP.errconst_cell(big"1e400") == "∞"
+        @test FP.errconst_cell(big"0.0") == "0"
         # the stiffly-accurate test defaults to 16eps(T) for a floating-point T
         sa = Tableau{Float64}(:sa, 1, [0.0 0.0; 0.5 0.5+2eps()], [0.5, 0.5], [0.0, 1.0])
         @test FP.isstifflyaccurate(sa)
@@ -523,7 +529,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
             TableauRadauIIA, TableauRadauIIB))
     end
 
-    @testset "G9, stale pages" begin
+    @testset "stale pages" begin
         dir = mktempdir()
         write(joinpath(dir, "gauss.md"), "# Gauss\n")
         e = try

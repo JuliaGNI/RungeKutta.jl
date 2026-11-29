@@ -347,7 +347,11 @@ function number_cell(x::AbstractFloat)
     return @sprintf("%.6g", y)
 end
 
-errconst_cell(x) = @sprintf("%.4g", Float64(x))
+function errconst_cell(x)
+    y = Float64(x)
+    isinf(y) && return "∞"
+    return @sprintf("%.4g", y)
+end
 
 "Return the cells of a single tableau's record after the method cell."
 function method_cells(r)
