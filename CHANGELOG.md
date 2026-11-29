@@ -131,6 +131,16 @@ change to the minor version may break compatibility.
   symplecticity functions and links to the documentation, in place of the five functions it listed;
   the docstring of `imaginary_stability_interval` for a `PartitionedTableau` says that `M(ν)` acts
   on the variables `(ωq, p)`, where it depends on `ν = hω` alone.
+- The coefficient functions of the Gauss, Radau and Lobatto tableaus (`gauss_coefficients`,
+  `radau_1_coefficients`, `radau_2_coefficients`, `lobatto_nullvector` and
+  `lobatto_a_coefficients` to `lobatto_g_coefficients`, with `lobatto_c̄_coefficients`) and
+  `solve_simplifying_assumption_c` and `solve_simplifying_assumption_d` have a concrete inferred
+  result type, `Matrix{T}` or `Vector{T}`, for `Float64`, `Float32`, `BigFloat` and
+  `Rational{BigInt}`. Their values do not change. The splat `vcat([…]...)` over the rows inferred
+  `Vector{Any}` beside the matrix, and JET reported a `MethodError` of
+  `symplectic_conjugate_coefficients` on that branch in the constructors of Lobatto IIIĀ and
+  IIIB̄ and Radau IB and IIB. With no stage, `gauss_coefficients(T, 0)` and the two solvers on
+  empty input return a `0×0` `Matrix{T}`, not an empty `Vector{Any}`.
 
 ## v0.6.8
 

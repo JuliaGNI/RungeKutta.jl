@@ -90,12 +90,14 @@ function solve_simplifying_assumption_c(c::AbstractVector{T}) where {T}
     s = length(c)
     M = [c[j]^(k-1) for k in 1:s, j in 1:s]
 
-    row(i) = begin
-        r = [c[i]^k / k for k in 1:s]
-        M \ r
+    # The coefficients have the type of c[i]^k / k: an integer c gives floating-point values.
+    # Each row is stored into a matrix of that type, so that the result type is inferred also
+    # where the type of the solve `M \ r` is not, as for a rational element type.
+    a = Matrix{typeof(one(T) / 1)}(undef, s, s)
+    for i in 1:s
+        a[i, :] = M \ [c[i]^k / k for k in 1:s]
     end
-
-    vcat([transpose(row(i)) for i in 1:s]...)
+    return a
 end
 
 @doc raw"""
@@ -110,12 +112,13 @@ function solve_simplifying_assumption_d(b::AbstractVector{T}, c::AbstractVector{
     s = length(c)
     M = [b[i] * c[i]^(k-1) for k in 1:s, i in 1:s]
 
-    row(j) = begin
-        r = [b[j] / k * (1 - c[j]^k) for k in 1:s]
-        M \ r
+    # Each column is stored into a matrix of the type of b[j] / k, as in
+    # `solve_simplifying_assumption_c`.
+    a = Matrix{typeof(one(T) / 1)}(undef, s, s)
+    for j in 1:s
+        a[:, j] = M \ [b[j] / k * (1 - c[j]^k) for k in 1:s]
     end
-
-    hcat([row(j) for j in 1:s]...)
+    return a
 end
 
 function solve_simplifying_assumption_d(b::AbstractVector, c::AbstractVector)

@@ -22,7 +22,9 @@ function lobatto_nullvector(::Type{T}, s) where {T}
     q = lobatto_legendre_nodes(BigFloat, s)
     l = Lagrange(q)
     v = [l'[x, j] for x in q, j in eachindex(l)]
-    T.(_nullvector(v'))
+    # The type of the Lagrange basis holds the number of nodes, which inference does not take
+    # from a vector, so the type of the null vector is not inferred; the assertion gives it.
+    T.(_nullvector(v'))::Vector{T}
 end
 
 lobatto_nullvector(s) = lobatto_nullvector(Float64, s)
@@ -71,12 +73,12 @@ function lobatto_c_coefficients(::Type{T}, s) where {T}
     c = lobatto_legendre_nodes(T, s)
     M = [c[j]^(k-1) for k in 1:(s - 1), j in 2:s]
 
-    row(i) = begin
-        r = [c[i]^k / T(k) - c[1]^(k-1) * b[1] for k in 1:(s - 1)]
-        M \ r
+    a = Matrix{T}(undef, s, s)
+    for i in 1:s
+        a[i, 1] = b[1]
+        a[i, 2:s] = M \ [c[i]^k / T(k) - c[1]^(k-1) * b[1] for k in 1:(s - 1)]
     end
-
-    hcat(b[1] * ones(T, s), vcat([transpose(row(i)) for i in 1:s]...))
+    return a
 end
 
 @doc raw"""
@@ -95,12 +97,11 @@ function lobatto_c̄_coefficients(::Type{T}, s) where {T}
     c = lobatto_legendre_nodes(T, s)
     M = [c[j]^(k-1) for k in 1:(s - 1), j in 1:(s - 1)]
 
-    row(i) = begin
-        r = [c[i]^k / T(k) for k in 1:(s - 1)]
-        M \ r
+    a = zeros(T, s, s)
+    for i in 1:s
+        a[i, 1:(s - 1)] = M \ [c[i]^k / T(k) for k in 1:(s - 1)]
     end
-
-    hcat(vcat([transpose(row(i)) for i in 1:s]...), zeros(T, s))
+    return a
 end
 
 function lobatto_d_coefficients(::Type{T}, s) where {T}

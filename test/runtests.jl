@@ -17,6 +17,7 @@ if "core" in GROUPS
     @safetestset "Gauss tableaus" include("tableaus/gauss.jl")
     @safetestset "Lobatto tableaus" include("tableaus/lobatto.jl")
     @safetestset "Radau tableaus" include("tableaus/radau.jl")
+    @safetestset "Coefficient functions" include("tableaus/coefficient_functions.jl")
     @safetestset "Explicit and implicit tableaus" include("tableaus/tableaus.jl")
     @safetestset "Partitioned tableaus" include("tableaus/prk.jl")
     @safetestset "Tableau list" include("Tableaus.jl")
