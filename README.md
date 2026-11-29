@@ -86,7 +86,7 @@ The diagnostic functions compute properties of a tableau from its coefficients a
 * plots: `stabilityplot` and `stabilityplot!`, when Makie is loaded;
 * symmetry and symplecticity: `issymmetric` and `issymplectic`.
 
-In `Rational{BigInt}` the computations are exact; in a floating-point type the predicates take a tolerance. For example:
+In `Rational{BigInt}` the residuals are exact and the predicates decide exactly; in a floating-point type the predicates take a tolerance. For example:
 
 ```julia
 julia> tab = TableauGauss(BigFloat, 3);
