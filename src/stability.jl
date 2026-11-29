@@ -531,12 +531,12 @@ end
 """
     imaginary_stability_interval(tab::PartitionedTableau{T}; rtol) where {T <: Real}
 
-Return the supremum of the ``r ≥ 0`` such that the amplification matrix ``M(ν)`` of one step on
-the harmonic oscillator ``\\dot{q} = p``, ``\\dot{p} = -ω^2 q``, with ``ν = h ω``, the tableau
-`tab.q` acting on ``\\dot{q}`` and the tableau `tab.p` on ``\\dot{p}``, has spectral radius at
-most 1 for every ``ν ∈ [0, r]``; of type `float(T)`, and `Inf` where no bound exists. For a
-tableau paired with itself, it equals the interval of that tableau, up to round-off for a
-floating-point `T`.
+Return the supremum of the ``r ≥ 0`` such that the amplification matrix ``M(ν)`` of one step, in the
+variables ``(ωq, p)``, on the harmonic oscillator ``\\dot{q} = p``, ``\\dot{p} = -ω^2 q``, with
+``ν = h ω``, the tableau `tab.q` acting on ``\\dot{q}`` and the tableau `tab.p` on ``\\dot{p}``, has
+spectral radius at most 1 for every ``ν ∈ [0, r]``; of type `float(T)`, and `Inf` where no bound
+exists. For a tableau paired with itself, it equals the interval of that tableau, up to round-off
+for a floating-point `T`.
 
 The spectral radius of the real ``2 × 2`` matrix ``M`` is at most 1 exactly when
 ``|\\det M| ≤ 1``, ``\\det(I + M) ≥ 0`` and ``\\det(I - M) ≥ 0``. With ``\\det M = N_1/D`` and

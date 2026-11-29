@@ -79,16 +79,23 @@ tab = Tableau(:heun, o, a, b, c)
 
 ## Diagnostics
 
-Currently, diagnostic functions for checking symmetry, symplecticity and the so-called simplifying assumptions are implemented:
+The diagnostic functions compute properties of a tableau from its coefficients alone, without reading its stated order:
 
-* `issymmetric(tab)`
-* `issymplectic(tab)`
-* `satisfies_simplifying_assumption_b(tab, σ=tab.s)`
-* `satisfies_simplifying_assumption_c(tab, σ=tab.s)`
-* `satisfies_simplifying_assumption_d(tab, σ=tab.s)`
+* order: `order_conditions`, `computed_order`, `stage_order`, `error_constant`, `isconsistent`, and the simplifying assumptions `satisfies_simplifying_assumption_b`, `satisfies_simplifying_assumption_c` and `satisfies_simplifying_assumption_d`;
+* stability: `stability_function`, `stability_at_infinity`, `linear_order`, `pade_type`, `isastable`, `islstable`, `real_stability_interval`, `imaginary_stability_interval`, `isalgebraicallystable` and `stability_region`;
+* plots: `stabilityplot` and `stabilityplot!`, when Makie is loaded;
+* symmetry and symplecticity: `issymmetric` and `issymplectic`.
 
-This list is expected to grow in the near future.
+In `Rational{BigInt}` the residuals are exact and the predicates decide exactly; in a floating-point type the predicates take a tolerance. For example:
 
+```julia
+julia> tab = TableauGauss(BigFloat, 3);
+
+julia> computed_order(tab).order, linear_order(tab), stage_order(tab), isastable(tab), islstable(tab)
+(6, 6, 3, true, false)
+```
+
+The [Diagnostics](https://juliagni.github.io/RungeKutta.jl/stable/diagnostics/) page of the documentation lists every function, and the pages Order Conditions and Stability give the theory.
 
 ## References
 
