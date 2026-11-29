@@ -1,6 +1,6 @@
 using SafeTestsets
 
-const GROUPS = isempty(ARGS) ? ["core", "slow"] : ARGS
+const GROUPS = isempty(ARGS) ? ["core", "slow", "registry"] : ARGS
 
 if "core" in GROUPS
     @safetestset "Aqua" include("quality/aqua.jl")
@@ -21,6 +21,15 @@ if "core" in GROUPS
     @safetestset "Partitioned tableaus" include("tableaus/prk.jl")
     @safetestset "Tableau list" include("Tableaus.jl")
     @safetestset "Stability plot" include("stabilityplot.jl")
+end
+
+if "slow" in GROUPS
+end
+
+if "registry" in GROUPS
+    @safetestset "Registry of the tabulated tableaus" include("tableaus/registry.jl")
+    @safetestset "Observed order of the tabulated tableaus" include("tableaus/observed_order.jl")
+    @safetestset "Coefficients of the tabulated tableaus" include("tableaus/coefficients.jl")
 end
 
 if "doctests" in GROUPS

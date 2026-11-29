@@ -135,7 +135,8 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 - **location:** `src/stability.jl:194`
 - **evidence:** `linear_order(TableauLobattoIIIF(BigFloat, 6))` returns `1`, where the linear
-  order of Lobatto IIIF is `2s = 12`. The tests cover `s ≤ 4`. The cause is the 256-bit tableau
+  order of Lobatto IIIF is `2s = 12`. The registry test, `test/tableaus/registry.jl`, marks the
+  case broken, with the tracking issue #66. The cause is the 256-bit tableau
   of `src/tableaus/lobatto.jl`, whose row sums differ from its nodes by 58.5 `eps(BigFloat)`; K26
   gives the figures of this and the other `BigFloat` tableaus.
 - **kind:** found late
@@ -263,9 +264,10 @@ fixed; the fix goes in `CHANGELOG.md`.
   `(order = 10, route = :trees, exact = false)` for Radau IA(6), whose order is 11;
   `stage_order` gives 0 for Radau IA(4), (5) and (6), Lobatto IIIB(5) and (6), Radau IB(5) (4 in
   `Float64`) and Lobatto IIIF(6) (5 in `Float64`). In `Float64` the same tableaus are within
-  0.5 eps, and `computed_order(TableauRadauIA(Float64, 6))` is 11. The tests of `computed_order`
-  and `stage_order` use `BigFloat` only up to Gauss(5), Radau IIA(4), Lobatto IIIA(5) and
-  IIIF(5), and up to three stages for the other families.
+  0.5 eps, and `computed_order(TableauRadauIA(Float64, 6))` is 11. The tests of `stage_order`
+  use `BigFloat` only up to Gauss(5), Radau IIA(4), Lobatto IIIA(5) and IIIF(5), and up to three
+  stages for the other families. The registry test, `test/tableaus/registry.jl`, marks the cases
+  of `computed_order` and `isconsistent` broken, with the tracking issue #66.
 - **kind:** found late
 - **found:** 2026-11-28; the same inaccuracy as K16
 
@@ -398,8 +400,8 @@ fixed; the fix goes in `CHANGELOG.md`.
   pairs, and 1.07 at the trees of order 3 for IIIG–IIIḠ. `computed_order` of the single
   `TableauLobattoIIIF(BigFloat, 6)` is 1 and of `TableauLobattoIIIG(BigFloat, 6)` is 2. In
   `Float64`, `computed_order(f(Float64, 6))` is `(order = 10, route = :trees, exact = true)` for
-  `TableauLobattoIIIFIIIF̄` and `TableauLobattoIIIGIIIḠ`. The tests of the pairs use `BigFloat`
-  only up to five stages.
+  `TableauLobattoIIIFIIIF̄` and `TableauLobattoIIIGIIIḠ`. The registry test,
+  `test/tableaus/registry.jl`, marks the three pairs broken, with the tracking issue #66.
 - **kind:** found late
 - **found:** 2026-11-28; the same inaccuracy as K26
 
@@ -446,3 +448,41 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** dead code
 - **found:** 2026-11-29; the module moves verbatim out of `docs/make.jl`, as the spec of the
   family pages decides
+
+### K40 · More `BigFloat` Radau and Lobatto tableaus with five and six stages miss their orders, their consistency or their linear order at the default `rtol`
+
+- **location:** `src/tableaus/radau.jl:93` and `:175`, `src/tableaus/lobatto.jl:231`, `:340`,
+  `:395`, `:430`, `:450`, `:503`, `:527` and `:549`
+- **evidence:** at the default `rtol`, with `f(BigFloat, s)`:
+  - `computed_order` is `(order = 10, route = :trees, exact = false)` for Radau IB(6) and IIB(6),
+    whose order is 11; 9 for Lobatto IIIC̄(6), 1 for IIIF̄(6) and 2 for IIIḠ(6), whose order is
+    10;
+  - `isconsistent` is `false`, where `maximum(abs.(tab.a * ones(BigFloat, s) .- tab.c))` is, in
+    `eps(BigFloat)`, 131.5 for Radau IB(6), 17.0 and 59.0 for IIB(5) and (6), 26.3 and 235.6 for
+    Lobatto IIIĀ(5) and (6), 153.5 for IIIC̄(6), 87.8 for IIID̄(6), 46.1 and 136.0 for IIIE(5) and
+    (6), 118.0 for IIIĒ(6), 46.8 and 133.5 for IIIF̄(5) and (6), 23.4 and 66.7 for IIIG(5) and (6),
+    and 23.3 and 67.1 for IIIḠ(5) and (6); Radau IB(4) is K38;
+  - `linear_order` is 9 for Lobatto IIIC̄(6), 1 for IIIF̄(6) and 2 for IIIG(6) and IIIḠ(6), where
+    it is 10, 12, 10 and 10;
+  - `computed_order` of the pairs `TableauLobattoIIICIIIC̄(BigFloat, 6)` and
+    `TableauLobattoIIIC̄IIIC(BigFloat, 6)` is 9, where it is 10.
+
+  The coefficients of these constructors at 256 bits differ from the same constructors at 512
+  bits by 22 to 68 567 `eps(BigFloat)`. In `Float64` each gives its order, its consistency and its
+  linear order. The registry test, `test/tableaus/registry.jl`, marks each case broken with the
+  tracking issue #66.
+- **kind:** found late
+- **found:** 2026-11-29; the same inaccuracy as K26
+
+### K41 · The observed-order test cannot tell which problem the seven tableaus with c ≠ A𝟙 run on
+
+- **location:** `test/tableaus/observed_order.jl:111`
+- **evidence:** the test runs Lobatto IIIB, IIIĀ, IIIE, IIIĒ, IIIF̄, IIIG and IIIḠ with two stages
+  on the autonomised problem, where the nodes `c` are never read. Each has `sum(b .* c) == 1/2`
+  and the order 2, so the problem as given gives the same slope: at N = 16, 20, 24 and 32 the
+  fitted slopes are between 1.9989 and 2.0021 on the problem as given, and between 2.0002 and
+  2.0079 on the autonomised one. A change that runs the seven on the problem as given
+  (`c in INCONSISTENT` → `false`) passes the test.
+- **kind:** not verified
+- **found:** 2026-11-29; the route by name for the tableaus with c ≠ A𝟙, as the spec of the
+  registry test decides it
