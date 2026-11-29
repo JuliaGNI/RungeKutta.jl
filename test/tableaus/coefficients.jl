@@ -9,8 +9,8 @@ include("../helpers/registry.jl")
 
 # The coefficients of every single tableau of the registry against the reference file that
 # `scripts/checksum_tableaus.jl` writes: rationals exactly, and the floating-point values within
-# 8 ULPs of the largest reference value of the tableau, with 2^-255, the eps of 256 bits, as a
-# fixed number for BigFloat.
+# 8 eps(T) times the larger of 1 and the largest absolute reference value of the tableau, with
+# 2^-255, the eps of 256 bits, as a fixed number for BigFloat.
 const REFERENCE = TOML.parsefile(joinpath(@__DIR__, "coefficients.toml"))
 
 rowmajor(a) = vec(permutedims(a))
