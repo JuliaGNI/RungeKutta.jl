@@ -392,8 +392,19 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **location:** `src/tableaus/lobatto.jl:179-588`
 - **evidence:** each constructor calls `_at_working_precision` with its coefficient function, the
   Lobatto weights and nodes, and passes the result to `Tableau{T}`; only the coefficient
-  function, the name, the stored R∞ and the conjugation differ. The bodies had this shape before
-  the working precision too. A helper of about 10 lines, such as
+  function, the name, the stored R∞ and the conjugation differ. On `ee9c539`, each of the 15
+  bodies has the same shape without `_at_working_precision`: the coefficient function, the
+  Lobatto weights and nodes, a conjugation in some, and a call of `Tableau{T}`. A helper of about 10 lines, such as
   `_lobatto_tableau(T, name, s, coeffs; conjugate, R∞)`, removes about 60 lines.
 - **kind:** defect
+- **found:** 2026-11-29
+
+### K41 · `test/tableaus/lobatto.jl` runs above the 60 s limit of a `core` file, cold
+
+- **location:** `test/tableaus/lobatto.jl`
+- **evidence:** `run-tests.jl <tree> test/tableaus/lobatto.jl` gives `PASS in 103 s` (609 pass)
+  on `ee9c539`, and 106 s (1988 pass) with the `BigFloat` testsets of the Lobatto constructors,
+  at a load average of about 10, CondaPkg set-up included. A fix: split the file, so that each
+  part runs in at most 60 s cold.
+- **kind:** found late
 - **found:** 2026-11-29
