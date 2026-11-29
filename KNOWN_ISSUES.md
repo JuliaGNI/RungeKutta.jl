@@ -28,13 +28,13 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K4 · The docs build has its own `text/markdown` heading for SymPy tableaus
 
-- **location:** `docs/make.jl:23-27`
-- **evidence:** `docs/make.jl` defines its own
+- **location:** `docs/SymbolicTableaus.jl:17-21`
+- **evidence:** `docs/SymbolicTableaus.jl` defines its own
   `Base.show(io, ::MIME"text/markdown", tab::Tableau{symtype()})`. It builds the heading line with
   `Markdown.parse("Runge-Kutta Tableau $(tab.name) with $(tab.s) stages and order $(tab.o):")`,
   a copy of the heading in `src/tableau.jl`. The method in `src/tableau.jl` prints the heading as
   text, so a name with `_` or `*` keeps it literally. The docs method turns such a name into
-  emphasis. A fix: print the heading in `docs/make.jl` as `src/tableau.jl` does.
+  emphasis. A fix: print the heading in `docs/SymbolicTableaus.jl` as `src/tableau.jl` does.
 - **kind:** docs
 - **found:** 2026-10-02
 
@@ -293,7 +293,7 @@ fixed; the fix goes in `CHANGELOG.md`.
   7e-18 and 6e-17, and `simplify` does not make them zero;
   `stage_order` gives 0 and `isconsistent` gives `false`, because `eps(Sym)` is 0 and the checks
   compare exactly: `check_order_conditions_c` gives `[false, true]` for C(1). The tableau built as
-  `docs/src/gauss.md` builds it, from `gauss_coefficients(S, s)`, `gauss_legendre_weights(S, s)`
+  `docs/families.jl` builds it, from `gauss_coefficients(S, s)`, `gauss_legendre_weights(S, s)`
   and `gauss_legendre_nodes(S, s)`, is exact: its residuals of order 4 or less simplify to zero,
   its stage order is 2 and it is consistent.
 - **kind:** found late
@@ -420,3 +420,17 @@ fixed; the fix goes in `CHANGELOG.md`.
   use no such tableau.
 - **kind:** found late
 - **found:** 2026-11-28
+
+### K38 · At the default `rtol`, the `BigFloat` Radau IB and Lobatto IIIF tableaus with four stages lose their stage order or their symmetry
+
+- **location:** `src/tableaus/radau.jl:93`, `src/tableaus/lobatto.jl:480` and `:503`
+- **evidence:** this extends K26. `maximum(abs.(tab.a * ones(BigFloat, 4) .- tab.c))` is 20.8
+  eps(BigFloat) for `tab = TableauRadauIB(BigFloat, 4)`, so `stage_order(tab)` gives 0 and
+  `isconsistent(tab)` gives `false`; in `Float64` the stage order is 3. The symmetry residual
+  `maximum(abs(a[s+1-i, s+1-j] + a[i, j] - b[j]))` is 179 and 190 eps(BigFloat) for
+  `TableauLobattoIIIF(BigFloat, 4)` and `TableauLobattoIIIF̄(BigFloat, 4)`, so `issymmetric` gives
+  `false` for both; in `Float64` it gives `true`. With `atol = rtol = big"1e-60"` the stage order
+  is 3 and `issymmetric` gives `true`. The family pages of the docs (`docs/families.jl`) pass
+  `rtol = 1e-60` on the `BigFloat` route for this reason.
+- **kind:** found late
+- **found:** 2026-11-29

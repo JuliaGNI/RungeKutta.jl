@@ -16,5 +16,5 @@ function check_symmetry(tab::PartitionedTableau{T}; kwargs...) where {T}
 end
 
 function issymmetric(tab::PartitionedTableau{T}; kwargs...) where {T}
-    issymmetric(tab.q) && issymmetric(tab.p)
+    issymmetric(tab.q; kwargs...) && issymmetric(tab.p; kwargs...)
 end

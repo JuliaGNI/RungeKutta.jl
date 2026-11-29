@@ -43,3 +43,11 @@ end
     @test check_symmetry(PartitionedTableau(:trapezoidal, trapezoidal)) ==
           (trues(2, 2), trues(2, 2))
 end
+
+@testset "$(rpad("Symmetry of a pair with tolerances",80))" begin
+    # the midpoint rule, off by 1e-10: symmetric within 1e-8, not at the default tolerance
+    t = Tableau{Float64}(:m, 2, fill(0.5 + 1e-10, 1, 1), [1.0], [0.5])
+    @test issymmetric(PartitionedTableau(t); atol = 1e-8, rtol = 1e-8) === true
+    @test issymmetric(PartitionedTableau(t)) === false
+    @test issymmetric(t; atol = 1e-8, rtol = 1e-8) === true
+end
