@@ -438,10 +438,9 @@ fixed; the fix goes in `CHANGELOG.md`.
 ### K39 · `tableaus_markdown` in the docs has no caller, and two docstrings name `@eval` blocks that no page has
 
 - **location:** `docs/SymbolicTableaus.jl:44-47`
-- **evidence:** `grep -rn tableaus_markdown docs` finds only its definition. The hand-written
-  pages `gauss.md`, `radau1.md`, `radau2.md` and `lobatto.md` called it from `@eval` blocks; the
-  generated family pages that replace them call `symtype` and the `text/markdown` method of the
-  module, and no `@eval` block. The module docstring (`docs/SymbolicTableaus.jl:1`) and the
+- **evidence:** `grep -rn tableaus_markdown docs` finds only its definition. The family pages,
+  which `docs/families.jl` generates, use `symtype` and the `text/markdown` method of the module,
+  and have no `@eval` block. The module docstring (`docs/SymbolicTableaus.jl:1`) and the
   docstring of `tableaus_markdown` still name `@eval` blocks. A fix: remove `tableaus_markdown`
   and describe the module as the `text/markdown` method of SymPy tableaus.
 - **kind:** dead code
