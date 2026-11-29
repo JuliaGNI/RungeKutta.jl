@@ -23,6 +23,10 @@ if "core" in GROUPS
     @safetestset "Stability plot" include("stabilityplot.jl")
 end
 
+if "slow" in GROUPS
+    @safetestset "BigFloat partitioned tableaus at s = 6" include("tableaus/prk_bigfloat.jl")
+end
+
 if "doctests" in GROUPS
     @safetestset "Doctests" include("quality/doctests.jl")
 end

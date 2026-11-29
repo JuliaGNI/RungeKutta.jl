@@ -317,3 +317,19 @@ end
 
     _test_bigfloat_precision(TableauGauss, 6)
 end
+
+# Each entry is rounded to nearest also where the caller's BigFloat rounding mode is another one:
+# within half a unit in the last place of the entry built at 1024 bits, as in
+# `_test_bigfloat_tableau`. A rounding down or up leaves most entries more than half a unit away.
+@testset "$(rpad("BigFloat Gauss tableaus under other rounding modes",80))" begin
+    setprecision(BigFloat, 256) do
+        exact = setprecision(() -> TableauGauss(BigFloat, 3), BigFloat, 1024)
+        for r in (RoundDown, RoundUp)
+            tab = setrounding(() -> TableauGauss(BigFloat, 3), BigFloat, r)
+            for (x, y) in ((tab.a, exact.a), (tab.b, exact.b), (tab.c, exact.c))
+                @test all(abs(xᵢ - yᵢ) <= eps(xᵢ) / 2 * (1 + 2.0^-20)
+                for (xᵢ, yᵢ) in zip(x, y))
+            end
+        end
+    end
+end

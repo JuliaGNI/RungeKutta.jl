@@ -595,3 +595,17 @@ end
         end
     end
 end
+
+# The working precision 2p holds the loss of Lobatto IIIF with more stages than the tests above
+# reach: at 256 bits and twelve stages, each entry is within eps(BigFloat) of the entry built at
+# 1024 bits with 2p, and a working precision of p plus 32 bits leaves an entry about
+# 1000 eps(BigFloat) away.
+@testset "$(rpad("BigFloat Lobatto IIIF with twelve stages",80))" begin
+    setprecision(BigFloat, 256) do
+        tab = TableauLobattoIIIF(BigFloat, 12)
+        exact = setprecision(() -> TableauLobattoIIIF(BigFloat, 12), BigFloat, 1024)
+        for (x, y) in ((tab.a, exact.a), (tab.b, exact.b), (tab.c, exact.c))
+            @test maximum(abs.(x .- y)) <= eps(BigFloat)
+        end
+    end
+end

@@ -386,3 +386,14 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** dead code
 - **found:** 2026-11-29; the module moves verbatim out of `docs/make.jl`, as the spec of the
   family pages decides
+
+### K40 · The 15 Lobatto constructors repeat one block of five to seven lines
+
+- **location:** `src/tableaus/lobatto.jl:179-588`
+- **evidence:** each constructor calls `_at_working_precision` with its coefficient function, the
+  Lobatto weights and nodes, and passes the result to `Tableau{T}`; only the coefficient
+  function, the name, the stored R∞ and the conjugation differ. The bodies had this shape before
+  the working precision too. A helper of about 10 lines, such as
+  `_lobatto_tableau(T, name, s, coeffs; conjugate, R∞)`, removes about 60 lines.
+- **kind:** defect
+- **found:** 2026-11-29
