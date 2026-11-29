@@ -387,7 +387,20 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **found:** 2026-11-29; the module moves verbatim out of `docs/make.jl`, as the spec of the
   family pages decides
 
-### K40 · The 15 Lobatto constructors repeat one block of five to seven lines
+### K41 · The observed-order test cannot tell which problem the seven tableaus with c ≠ A𝟙 run on
+
+- **location:** `test/tableaus/observed_order.jl:111`
+- **evidence:** the test runs Lobatto IIIB, IIIĀ, IIIE, IIIĒ, IIIF̄, IIIG and IIIḠ with two stages
+  on the autonomised problem, where the nodes `c` are never read. Each has `sum(b .* c) == 1/2`
+  and the order 2, so the problem as given gives the same slope: at N = 16, 20, 24 and 32 the
+  fitted slopes are between 1.9989 and 2.0021 on the problem as given, and between 2.0002 and
+  2.0079 on the autonomised one. A change that runs the seven on the problem as given
+  (`c in INCONSISTENT` → `false`) passes the test.
+- **kind:** not verified
+- **found:** 2026-11-29; the route by name for the tableaus with c ≠ A𝟙, as the spec of the
+  registry test decides it
+
+### K42 · The 15 Lobatto constructors repeat one block of five to seven lines
 
 - **location:** `src/tableaus/lobatto.jl:179-588`
 - **evidence:** each constructor calls `_at_working_precision` with its coefficient function, the
@@ -400,7 +413,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** defect
 - **found:** 2026-11-29
 
-### K41 · `test/tableaus/lobatto.jl` runs above the 60 s limit of a `core` file, cold
+### K43 · `test/tableaus/lobatto.jl` runs above the 60 s limit of a `core` file, cold
 
 - **location:** `test/tableaus/lobatto.jl`
 - **evidence:** `run-tests.jl <tree> test/tableaus/lobatto.jl` gives `PASS in 103 s` (609 pass)

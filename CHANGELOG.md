@@ -81,6 +81,22 @@ change to the minor version may break compatibility.
 - The test group `doctests`, `test/quality/doctests.jl`, which runs the doctests of the manual as
   the `Doctests` job of CI does: `julia --project=test test/runtests.jl doctests`. `Documenter` is
   a test dependency for it.
+- The test group `registry`, which CI runs as a job of its own:
+  `julia --project=test test/runtests.jl registry`. It covers every tabulated tableau, each
+  function of `TableauList` once, Gauss with 1 to 6 stages and the other Radau and Lobatto
+  families with 2 to 6, and the 61 pairs of the exported partitioned constructors, in `Float64`,
+  in `BigFloat` and, where the coefficients are rational, in `Rational{BigInt}`. It tests the
+  stated order against `computed_order`, `isconsistent` against the seven tableaus whose nodes are
+  not `c = A𝟙`, `R(∞)` of the stability function and the linear order against closed forms (the
+  linear order of a function of `TableauList` against its stated order), the
+  residuals of `order_conditions` against RootedTrees.jl, the observed order of each single
+  tableau on a nonlinear non-autonomous system in `BigFloat`, and the coefficients against the
+  reference file `test/tableaus/coefficients.toml`. The group replaces the testset of
+  `test/tableaus/tableaus.jl` that checked the order conditions up to order four of the explicit
+  tableaus.
+- `scripts/checksum_tableaus.jl` prints the coefficients of every single tableau of the registry,
+  `TableauSSPRK2` and the Gauss, Radau and Lobatto families included, and with a path argument
+  writes the reference file of the coefficient test.
 
 ### Fixed
 
@@ -106,7 +122,8 @@ change to the minor version may break compatibility.
   order and the predicates of its `Float64` tableau, and the partitioned Gauss and Lobatto
   tableaus built from them give their stated classical order. The `Float64` and `Float32` entries
   do not change, except for round-off below `1e-60` in entries that are zero in exact arithmetic.
-  This removes K16, K26, K36 and K38.
+  This removes K16, K26, K36, K38 and K40, and the registry test runs the 43 `BigFloat` cases of
+  these entries, which it marked broken, as tests.
 
 ### Changed
 
