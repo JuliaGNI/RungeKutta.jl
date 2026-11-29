@@ -78,6 +78,9 @@ change to the minor version may break compatibility.
   `docs/families.jl` writes them, and `methods.md`, from the same records when `docs/make.jl`
   runs; the build stops when an exported constructor is on no page, and `docs/test/families.jl`
   tests the generator.
+- The test group `doctests`, `test/quality/doctests.jl`, which runs the doctests of the manual as
+  the `Doctests` job of CI does: `julia --project=test test/runtests.jl doctests`. `Documenter` is
+  a test dependency for it.
 
 ### Fixed
 

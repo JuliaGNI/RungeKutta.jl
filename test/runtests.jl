@@ -22,3 +22,7 @@ if "core" in GROUPS
     @safetestset "Tableau list" include("Tableaus.jl")
     @safetestset "Stability plot" include("stabilityplot.jl")
 end
+
+if "doctests" in GROUPS
+    @safetestset "Doctests" include("quality/doctests.jl")
+end
