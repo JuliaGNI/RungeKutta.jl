@@ -69,8 +69,10 @@ change to the minor version may break compatibility.
   and a section for each method with its tableau, with exact SymPy coefficients where SymPy gives
   them, and the plot of its stability region; a pair shows its order and the orders of its two
   tableaus, its interval on the harmonic oscillator, symmetry and symplecticity. Each property is
-  computed in `Rational{BigInt}` where the coefficients are rational with denominators below 2^64,
-  and otherwise in `BigFloat` with the tolerance `1e-60`; the last column names the arithmetic.
+  decided in exact arithmetic, `Rational{BigInt}`, where the coefficients are rational with
+  denominators below 2^64, and otherwise in `BigFloat` with the tolerance `1e-60`; in exact
+  arithmetic, the error constant is the `BigFloat` norm of exact residuals and the oscillator
+  interval is a `BigFloat` endpoint; the last column names the arithmetic.
   The pages cover every exported constructor, Gauss with 1 to 4 stages and the other families with
   2 to 4, and now also Lobatto III and Lobatto IIIĀ, IIIB̄, IIID̄, IIIĒ, IIIF̄ and IIIḠ.
   `docs/families.jl` writes them, and `methods.md`, from the same records when `docs/make.jl`

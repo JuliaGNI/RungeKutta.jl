@@ -248,6 +248,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
               ""
         judging = r"\b(best|better|worse|worst|wrong|incorrect|superior|inferior)\b"i
         @test all(!occursin(judging, t) for t in values(text))
+        @test all(occursin("on an autonomous problem", t) for t in values(text))
     end
 
     @testset "the route" begin

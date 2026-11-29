@@ -88,7 +88,10 @@ the diagnostics of RungeKutta.jl:
 - Stated order: `order(tab)`, the order that the constructor stores.
 - Classical order: the order computed from the order conditions of the rooted trees by
   [`computed_order`](@ref). "(B, C, D)" marks an order that follows from the simplifying
-  assumptions, and "≥" an order that is a lower bound.
+  assumptions, and "≥" an order that is a lower bound. The order conditions use the row sums
+  `A𝟙`, not the stored nodes `c`, so the classical order is the order on an autonomous problem
+  `y' = f(y)`. Where the column `A𝟙 = c` reads "no", the order on a non-autonomous problem
+  `y' = f(t, y)` can be lower.
 - Linear order: the order of the stability function as an approximation of `exp(z)`, by
   [`linear_order`](@ref).
 - Stage order: [`stage_order`](@ref).
@@ -106,8 +109,9 @@ the diagnostics of RungeKutta.jl:
 - Error constant: [`error_constant`](@ref).
 - Arithmetic: "exact" where every coefficient of the tableau in `Rational{BigInt}` has a
   denominator below ``2^{64}``; every test of the row is then exact, in rational arithmetic, and
-  the error constant is the `BigFloat` norm of exact residuals. "BigFloat" where the tableau is built in `BigFloat` with 256 bits; every test of the
-  row then uses `rtol = 1e-60`, and `atol = 1e-60` where the function takes one.
+  the error constant is the `BigFloat` norm of exact residuals. "BigFloat" where the tableau is
+  built in `BigFloat` with 256 bits; every test of the row then uses `rtol = 1e-60`, and
+  `atol = 1e-60` where the function takes one.
 
 Where the stated order and the classical order differ, a sentence below the table states both.
 The tableaus are shown with exact coefficients where SymPy gives them. The stability plots use the
@@ -121,13 +125,19 @@ computed from the coefficients by the diagnostics of RungeKutta.jl:
 
 - Stated order: `order(tab)`, the order that the constructor stores.
 - Classical order: the order of the pair computed from the order conditions of the bicoloured
-  rooted trees by [`computed_order`](@ref), with the marks of the single tableaus.
+  rooted trees by [`computed_order`](@ref), with the marks of the single tableaus. The order
+  conditions use the row sums of the coefficients of `q` and `p`, not their stored nodes, so
+  these orders are orders on an autonomous problem. On a non-autonomous problem the order can be
+  lower where `A𝟙 = c` reads "no" for `q` or `p` on its page, or where the nodes of `q` and `p`
+  differ.
 - Order of `q` and order of `p`: the classical orders of the two tableaus.
-- Oscillator interval: the supremum of the steps ``ν = h ω`` for which the amplification matrix
-  of one step on the harmonic oscillator has spectral radius at most 1, by
-  [`imaginary_stability_interval`](@ref), with ∞ where no bound exists.
+- Oscillator interval: the supremum of the ``r ≥ 0`` such that the amplification matrix of one
+  step on the harmonic oscillator has spectral radius at most 1 for every step ``ν = h ω`` in
+  ``[0, r]``, by [`imaginary_stability_interval`](@ref), with ∞ where no bound exists.
 - Symmetric and symplectic: `issymmetric` and `issymplectic` of the pair.
-- Arithmetic: "exact" or "BigFloat", as on the pages of the single tableaus.
+- Arithmetic: "exact" or "BigFloat", as on the pages of the single tableaus. In a row marked
+  "exact", every test is exact, and the oscillator interval is the `BigFloat` endpoint of exact
+  decisions.
 
 Where the stated order and the classical order differ, a sentence below the table states both.
 The sections of the two tableaus of a pair, linked from its section, show their stability
@@ -664,9 +674,11 @@ For each method, a second constructor exists, where the first argument specifies
 
 The tables below list each constructor with its stages, its stated order `order(tab)`, its
 classical order computed from the order conditions by [`computed_order`](@ref) and its linear
-order, the order of the stability function, by [`linear_order`](@ref). A family lists one value
-for each number of stages on its page. Each table links to the page of its methods, which shows
-all their properties.
+order, the order of the stability function, by [`linear_order`](@ref). The classical order is
+the order on an autonomous problem `y' = f(y)`: the order conditions use the row sums `A𝟙`, not
+the stored nodes `c`. Where the column `A𝟙 = c` of a family page reads "no", the order on
+`y' = f(t, y)` can be lower. A family lists one value for each number of stages on its page.
+Each table links to the page of its methods, which shows all their properties.
 """
 
 const METHODS_HEADER = [
