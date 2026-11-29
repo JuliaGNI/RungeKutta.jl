@@ -19,8 +19,9 @@ are on the page [Stability](stability.md); the functions are listed on the page
 [Diagnostics](diagnostics.md). A general reference for the theory is the book of
 Butcher [Butcher:2016](@cite).
 
-The examples check properties of rational tableaus in exact arithmetic, `Rational{BigInt}`, and
-of the Gauß, Radau and Lobatto tableaus, whose coefficients are irrational, in `BigFloat`:
+The examples check properties of rational tableaus in exact arithmetic, `Rational{BigInt}`, the
+Lobatto IIIB tableau with two stages among them, and of the other Gauß, Radau and Lobatto
+tableaus in `BigFloat`:
 
 ```jldoctest oc
 julia> QQ = Rational{BigInt}
@@ -51,17 +52,17 @@ The stage vector is built from $A$ alone, so the nodes enter the conditions as t
 $c = A 𝟙$. With this $c$, the eight trees with at most four nodes give these conditions; the level
 sequence lists the depth of each node, from the root, in the order of a depth-first walk:
 ```math
-\begin{array}{cccccl}
-|t| & \text{level sequence} & γ(t) & σ(t) & & \text{condition} \\
+\begin{array}{ccccl}
+|t| & \text{level sequence} & γ(t) & σ(t) & \text{condition} \\
 \hline
-1 & (1) & 1 & 1 & & \sum_i b_i = 1 \\
-2 & (1, 2) & 2 & 1 & & \sum_i b_i c_i = 1/2 \\
-3 & (1, 2, 2) & 3 & 2 & & \sum_i b_i c_i^2 = 1/3 \\
-3 & (1, 2, 3) & 6 & 1 & & \sum_{i,j} b_i a_{ij} c_j = 1/6 \\
-4 & (1, 2, 2, 2) & 4 & 6 & & \sum_i b_i c_i^3 = 1/4 \\
-4 & (1, 2, 3, 2) & 8 & 1 & & \sum_{i,j} b_i c_i a_{ij} c_j = 1/8 \\
-4 & (1, 2, 3, 3) & 12 & 2 & & \sum_{i,j} b_i a_{ij} c_j^2 = 1/12 \\
-4 & (1, 2, 3, 4) & 24 & 1 & & \sum_{i,j,k} b_i a_{ij} a_{jk} c_k = 1/24
+1 & (1) & 1 & 1 & \sum_i b_i = 1 \\
+2 & (1, 2) & 2 & 1 & \sum_i b_i c_i = 1/2 \\
+3 & (1, 2, 2) & 3 & 2 & \sum_i b_i c_i^2 = 1/3 \\
+3 & (1, 2, 3) & 6 & 1 & \sum_{i,j} b_i a_{ij} c_j = 1/6 \\
+4 & (1, 2, 2, 2) & 4 & 6 & \sum_i b_i c_i^3 = 1/4 \\
+4 & (1, 2, 3, 2) & 8 & 1 & \sum_{i,j} b_i c_i a_{ij} c_j = 1/8 \\
+4 & (1, 2, 3, 3) & 12 & 2 & \sum_{i,j} b_i a_{ij} c_j^2 = 1/12 \\
+4 & (1, 2, 3, 4) & 24 & 1 & \sum_{i,j,k} b_i a_{ij} a_{jk} c_k = 1/24
 \end{array}
 ```
 [`order_conditions`](@ref)`(tab, p)` returns one entry `(tree = t, residual = r)` per tree with
@@ -132,7 +133,7 @@ julia> tab = TableauLobattoIIIB(QQ, 2);
 julia> tab.c, collect(tab.a * ones(QQ, 2))
 (Rational{BigInt}[0, 1], Rational{BigInt}[1//2, 1//2])
 
-julia> isconsistent(TableauLobattoIIIB(QQ, 2)), computed_order(TableauLobattoIIIB(QQ, 2)).order, stage_order(TableauLobattoIIIB(QQ, 2))
+julia> isconsistent(tab), computed_order(tab).order, stage_order(tab)
 (false, 2, 0)
 
 julia> isconsistent(TableauRK4(QQ))
@@ -157,8 +158,8 @@ with $σ ≤ η + ζ + 1$ and $σ ≤ 2η + 2$ has classical order $σ$ or more.
 
 [`computed_order`](@ref) combines the two, and its result names the route it took:
 
-* Where a condition of a tree with $n ≤$ `pmax` nodes fails, the classical order is $n - 1$, with
-  `route = :trees` and `exact = true`.
+* Where a condition fails, with $n ≤$ `pmax` the smallest number of nodes of a failing tree, the
+  classical order is $n - 1$, with `route = :trees` and `exact = true`.
 * Where every condition up to `pmax` holds, $B(q_B)$, $C(η)$ and $D(ζ)$ are counted on the nodes
   $c = A 𝟙$, and Butcher's theorem gives the classical order
   $p_{BCD} = \min(q_B, η + ζ + 1, 2η + 2)$ or more. The result is $p_{BCD}$ with
@@ -235,6 +236,9 @@ $(1, 2, 2)$, with $σ = 2$, and $-1/6$ for the tree $(1, 2, 3)$, with $σ = 1$, 
 constant is $\sqrt{(1/24)^2 + (1/6)^2} = \sqrt{17}/24$:
 
 ```jldoctest oc
+julia> computed_order(TableauExplicitMidpoint(QQ)).order
+2
+
 julia> sort([r.residual for r in order_conditions(TableauExplicitMidpoint(QQ), 3)])
 4-element Vector{Rational{BigInt}}:
  -1//6
@@ -274,8 +278,8 @@ with at most $p$ nodes holds. [`computed_order`](@ref) of a `PartitionedTableau`
 the fields `order`, `route` and `exact`, and the result of [`computed_order`](@ref) for each of
 the two tableaus as the fields `q` and `p`, by three rules:
 
-1. Where a condition of a tree with $n ≤$ `pmax` nodes fails, the classical order is $n - 1$, and
-   exact.
+1. Where a condition fails, with $n ≤$ `pmax` the smallest number of nodes of a failing tree, the
+   classical order is $n - 1$, and exact.
 2. Where every condition up to `pmax` holds and the two tableaus have the same $a$ and $b$, the
    pair is one Runge-Kutta method, and the result is that of `q`.
 3. Otherwise the classical order is `pmax`, exact where `q` or `p` is exact with that order, and a

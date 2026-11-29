@@ -11,8 +11,9 @@ describes the stability function and the properties derived from it, as the func
 page [Diagnostics](diagnostics.md) compute them. The classical order and the stage order are on
 the page [Order Conditions](order_conditions.md).
 
-As there, the examples check properties of rational tableaus in `Rational{BigInt}` and of the
-Gauß, Radau and Lobatto tableaus in `BigFloat`:
+As there, the examples check properties of rational tableaus in `Rational{BigInt}`, the Lobatto
+IIIA tableau with two stages among them, and of the other Gauß, Radau and Lobatto tableaus in
+`BigFloat`:
 
 ```jldoctest stab
 julia> QQ = Rational{BigInt}
@@ -80,7 +81,7 @@ order is $2s - 1$. In each row below, the numbers are $s$, the classical order a
 order, and for Lobatto IIIF the Padé type:
 
 ```jldoctest stab
-julia> [(s, computed_order(TableauLobattoIIIF(BigFloat, s)).order, linear_order(TableauLobattoIIIF(BigFloat, s)), pade_type(TableauLobattoIIIF(BigFloat, s))) for s in 2:4]
+julia> [(t = TableauLobattoIIIF(BigFloat, s); (s, computed_order(t).order, linear_order(t), pade_type(t))) for s in 2:4]
 3-element Vector{Tuple{Int64, Int64, Int64, Tuple{Int64, Int64}}}:
  (2, 2, 4, (2, 2))
  (3, 4, 6, (3, 3))
@@ -113,11 +114,11 @@ julia> linear_order(TableauRK4(QQ)), computed_order(TableauRK4(QQ)).order
 ## The Padé type
 
 A rational function $P/Q$ with $\deg P = k$ and $\deg Q = j$ approximates $\exp(z)$ with an order
-of at most $k + j$, and the Padé approximation of type $(k, j)$ is the one that reaches it.
-[`pade_type`](@ref) returns $(\deg P, \deg Q)$ where the linear order of a tableau equals
-$\deg P + \deg Q$, and `nothing` otherwise. The Gauß tableau with three stages has the Padé type
-$(3, 3)$, the Radau IIA tableau with three stages $(2, 3)$, the classical Runge-Kutta tableau
-$(4, 0)$, and the implicit Euler tableau $(0, 1)$:
+of at most $k + j$, in the sense of the linear order above, and the Padé approximation of type
+$(k, j)$ is the one that reaches it. [`pade_type`](@ref) returns $(\deg P, \deg Q)$ where the
+linear order of a tableau equals $\deg P + \deg Q$, and `nothing` otherwise. The Gauß tableau
+with three stages has the Padé type $(3, 3)$, the Radau IIA tableau with three stages $(2, 3)$,
+the classical Runge-Kutta tableau $(4, 0)$, and the implicit Euler tableau $(0, 1)$:
 
 ```jldoctest stab
 julia> pade_type(TableauGauss(BigFloat, 3)), pade_type(TableauRadauIIA(BigFloat, 3))
@@ -138,9 +139,9 @@ $\mathrm{Re}\, z ≤ 0$, and $E(y) = |Q(iy)|^2 - |P(iy)|^2 ≥ 0$ for every real
 are sufficient for A-stability, and equivalent to it where $P$ and $Q$ have no common zero.
 
 A tableau is L-stable where it is A-stable and $R(∞) = 0$ [HairerWanner:1996](@cite), so that
-$R(z) → 0$ as $z → -∞$. [`islstable`](@ref) decides it from the degrees of $P$ and $Q$. For the
-Gauß, Radau IIA, Lobatto IIIC and Lobatto IIIA tableaus with three stages, and for the classical
-Runge-Kutta tableau:
+$R(z) → 0$ as $z → -∞$. [`islstable`](@ref) decides it by [`isastable`](@ref) and the degrees
+of $P$ and $Q$. For the Gauß, Radau IIA, Lobatto IIIC and Lobatto IIIA tableaus with three
+stages, and for the classical Runge-Kutta tableau:
 
 ```jldoctest stab
 julia> [(isastable(t), islstable(t)) for t in (TableauGauss(BigFloat, 3), TableauRadauIIA(BigFloat, 3), TableauLobattoIIIC(BigFloat, 3), TableauLobattoIIIA(BigFloat, 3))]
@@ -224,7 +225,7 @@ The stability region is the set of $z$ in the complex plane with $|R(z)| ≤ 1$.
 Makie is loaded:
 
 ```@example stab
-reg = stability_region(TableauRK4(); n = 101)
+reg = stability_region(TableauRK4(QQ); n = 101)
 size(reg.absR)
 ```
 
@@ -290,11 +291,11 @@ false
 The stability of a [`PartitionedTableau`](@ref) is measured on the harmonic oscillator
 instead of the test equation. On the harmonic oscillator
 $\dot{q} = p$, $\dot{p} = -ω^2 q$, with the tableau `q` acting on $\dot{q}$ and the tableau `p`
-on $\dot{p}$, one step of size $h$ multiplies $(q, p)$ by a $2 × 2$ amplification matrix $M(ν)$,
-$ν = h ω$. [`imaginary_stability_interval`](@ref) of a `PartitionedTableau` returns the supremum
-of the $r ≥ 0$ such that the spectral radius of $M(ν)$ is at most 1 for every $ν ∈ [0, r]$. For
-a tableau paired with itself, it is the imaginary stability interval of that tableau, up to
-round-off in a floating-point type. The interval
+on $\dot{p}$, one step of size $h$ multiplies $(ω q, p)$ by a $2 × 2$ amplification matrix
+$M(ν)$, $ν = h ω$. [`imaginary_stability_interval`](@ref) of a `PartitionedTableau` returns the
+supremum of the $r ≥ 0$ such that the spectral radius of $M(ν)$ is at most 1 for every
+$ν ∈ [0, r]$. For a tableau paired with itself, it is the imaginary stability interval of that
+tableau, up to round-off in a floating-point type. The interval
 of the Gauß pair with three stages has no bound:
 
 ```jldoctest stab
