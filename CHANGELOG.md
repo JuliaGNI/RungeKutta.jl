@@ -60,6 +60,36 @@ change to the minor version may break compatibility.
   stability, `R(∞)`, the stability intervals and regions, and partitioned tableaus). Both have
   executed examples on tableaus of the package, and *Stability* shows the stability regions of
   six tableaus, drawn with `stabilityplot!`.
+- The documentation has one generated page per family of tableaus: explicit, diagonally implicit
+  and other implicit methods of `TableauList`, Gauss, Radau I, Radau II, Lobatto III and the
+  partitioned tableaus. Each page has one table with a row of properties for each method, computed
+  by the diagnostics of the package (the stated order `order(tab)`, the classical, linear and stage
+  orders, the simplifying assumptions B, C and D, `A𝟙 = c`, `R(∞)` from the stability function,
+  A-, L- and algebraic stability, symmetry, symplecticity, stiff accuracy and the error constant),
+  and a section for each method with its tableau, with exact SymPy coefficients where SymPy gives
+  them, and the plot of its stability region; a pair shows its order and the orders of its two
+  tableaus, its interval on the harmonic oscillator, symmetry and symplecticity. Each property is
+  decided in exact arithmetic, `Rational{BigInt}`, where the coefficients are rational with
+  denominators below 2^64, and otherwise in `BigFloat` with the tolerance `1e-60`; in exact
+  arithmetic, the error constant is the `BigFloat` norm of exact residuals and the oscillator
+  interval is a `BigFloat` endpoint; the last column names the arithmetic.
+  The pages cover every exported constructor, Gauss with 1 to 4 stages and the other families with
+  2 to 4, and now also Lobatto III and Lobatto IIIĀ, IIIB̄, IIID̄, IIIĒ, IIIF̄ and IIIḠ.
+  `docs/families.jl` writes them, and `methods.md`, from the same records when `docs/make.jl`
+  runs; the build stops when an exported constructor is on no page, and `docs/test/families.jl`
+  tests the generator.
+
+### Fixed
+
+- The family pages of the documentation show the Radau IB and Radau IIB tableaus as their
+  constructors build them, `(a + ā)/2`; the hand-written pages showed the symplectic conjugate `ā`
+  alone, which differs by 0.125 in an entry of Radau IB(2).
+- The rows of `methods.md`, generated from the constructors: Kraaijevanger–Spijker has the stated
+  order 1, not 2, the implicit midpoint rule has 1 stage, not 2, `TableauSSPRK2` is listed, and
+  aliases such as `TableauRK41` and `TableauRK4` share the row of the function they name.
+- `issymmetric(tab::PartitionedTableau; atol, rtol)` passes its keywords on to both tableaus; it
+  ignored them before, so that the `BigFloat` Lobatto IIIF–IIIF̄ pair with four stages was not
+  symmetric at `atol = rtol = 1e-60`.
 
 ### Changed
 
