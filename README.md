@@ -81,7 +81,7 @@ tab = Tableau(:heun, o, a, b, c)
 
 The diagnostic functions compute properties of a tableau from its coefficients alone, without reading its stated order:
 
-* order: `order_conditions`, `computed_order`, `stage_order`, `error_constant`, `isconsistent`, and the simplifying assumptions `satisfies_simplifying_assumption_b`, `_c` and `_d`;
+* order: `order_conditions`, `computed_order`, `stage_order`, `error_constant`, `isconsistent`, and the simplifying assumptions `satisfies_simplifying_assumption_b`, `satisfies_simplifying_assumption_c` and `satisfies_simplifying_assumption_d`;
 * stability: `stability_function`, `stability_at_infinity`, `linear_order`, `pade_type`, `isastable`, `islstable`, `real_stability_interval`, `imaginary_stability_interval`, `isalgebraicallystable` and `stability_region`;
 * plots: `stabilityplot` and `stabilityplot!`, when Makie is loaded;
 * symmetry and symplecticity: `issymmetric` and `issymplectic`.
