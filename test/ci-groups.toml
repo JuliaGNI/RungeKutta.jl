@@ -1,0 +1,2 @@
+groups = ["core", "slow", "registry"]
+once = ["slow"]
