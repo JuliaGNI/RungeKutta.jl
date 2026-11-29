@@ -473,3 +473,16 @@ fixed; the fix goes in `CHANGELOG.md`.
   tracking issue #66.
 - **kind:** found late
 - **found:** 2026-11-29; the same inaccuracy as K26
+
+### K41 · The observed-order test cannot tell which problem the seven tableaus with c ≠ A𝟙 run on
+
+- **location:** `test/tableaus/observed_order.jl:109`
+- **evidence:** the test runs Lobatto IIIB, IIIĀ, IIIE, IIIĒ, IIIF̄, IIIG and IIIḠ with two stages
+  on the autonomised problem, where the nodes `c` are never read. Each has `sum(b .* c) == 1/2`
+  and the order 2, so the problem as given gives the same slope: at N = 16, 20, 24 and 32 the
+  fitted slopes are between 1.9988 and 2.0021 on the problem as given, and between 2.0010 and
+  2.0079 on the autonomised one. A change that runs the seven on the problem as given
+  (`c in INCONSISTENT` → `false`) passes the test.
+- **kind:** not verified
+- **found:** 2026-11-29; the route by name for the tableaus with c ≠ A𝟙, as the spec of the
+  registry test decides it
