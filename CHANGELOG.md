@@ -61,6 +61,13 @@ change to the minor version may break compatibility.
   executed examples on tableaus of the package, and *Stability* shows the stability regions of
   six tableaus, drawn with `stabilityplot!`.
 
+### Changed
+
+- The "Diagnostics" section of the README lists the order, stability, plot, symmetry and
+  symplecticity functions and links to the documentation, in place of the five functions it listed;
+  the docstring of `imaginary_stability_interval` for a `PartitionedTableau` says that `M(ν)` acts
+  on the variables `(ωq, p)`, where it depends on `ν = hω` alone.
+
 ## v0.6.8
 
 ### Fixed
