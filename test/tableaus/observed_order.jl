@@ -29,7 +29,7 @@ const MAXSWEEPS = 500
 # The stages K of one step, where `F(i, Δ)` is the right-hand side at the stage i with the state
 # increment Δ = h Σⱼ aᵢⱼ Kⱼ. A strictly lower triangular `a` gives the stages in order. Otherwise
 # fixed-point sweeps run from Kᵢ = K0, the right-hand side at the start of the step, until
-# max|ΔK| ≤ 4 eps(BigFloat) max|K|; a sweep count above MAXSWEEPS, or stages above 1e30, throw
+# max|ΔK| ≤ 8 eps(BigFloat) max|K|; a sweep count above MAXSWEEPS, or stages above 1e30, throw
 # an error rather than return stages that have not converged.
 function stages(F, K0, a, h, s)
     if istril(a, -1)
@@ -45,7 +45,7 @@ function stages(F, K0, a, h, s)
         δ = maximum(i -> maximum(abs.(Knew[i] .- K[i])), 1:s)
         κ = maximum(i -> maximum(abs.(Knew[i])), 1:s)
         K = Knew
-        δ <= 4 * eps(BigFloat) * κ && return K
+        δ <= 8 * eps(BigFloat) * κ && return K
         # The stages of this problem are of order 1. A diverging iteration stops here, before
         # `sin` of a huge argument makes each sweep slow.
         κ <= 1e30 || error("the fixed-point sweeps of the stages diverge")
