@@ -394,8 +394,9 @@ fixed; the fix goes in `CHANGELOG.md`.
   Lobatto weights and nodes, and passes the result to `Tableau{T}`; only the coefficient
   function, the name, the stored R∞ and the conjugation differ. On `ee9c539`, each of the 15
   bodies has the same shape without `_at_working_precision`: the coefficient function, the
-  Lobatto weights and nodes, a conjugation in some, and a call of `Tableau{T}`. A helper of about 10 lines, such as
-  `_lobatto_tableau(T, name, s, coeffs; conjugate, R∞)`, removes about 60 lines.
+  Lobatto weights and nodes, a conjugation in some, and a call of `Tableau{T}`. A helper of about
+  10 lines, such as `_lobatto_tableau(T, name, s, coeffs; conjugate, R∞)`, removes about 60
+  lines.
 - **kind:** defect
 - **found:** 2026-11-29
 
