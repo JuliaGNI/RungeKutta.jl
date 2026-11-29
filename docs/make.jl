@@ -66,6 +66,8 @@ makedocs(
         "Runge-Kutta Methods" => "rungekutta.md",
         "Tableau" => "tableau.md",
         "Diagnostics" => "diagnostics.md",
+        "Order Conditions" => "order_conditions.md",
+        "Stability" => "stability.md",
         "Tabulated Methods" => "methods.md",
         "Gauß Methods" => "gauss.md",
         "Radau I Methods" => "radau1.md",

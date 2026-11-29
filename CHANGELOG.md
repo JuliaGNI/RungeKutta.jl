@@ -52,6 +52,14 @@ change to the minor version may break compatibility.
   a backend such as CairoMakie; Makie is a weak dependency. The data come from `stability_region`,
   with the same keywords `xlims`, `ylims` and `n` and the same defaults. The axis limits follow the
   window, also when it excludes 0.
+- The documentation page *Diagnostics* is an overview of every diagnostic function, grouped by
+  order, stability, plots, and symmetry and symplecticity. Two new pages give the theory:
+  *Order Conditions* (rooted trees, the order conditions, the simplifying assumptions and
+  Butcher's theorem, the stage order, the error constant and partitioned tableaus) and
+  *Stability* (the stability function, the linear order, the Padé type, A-, L- and algebraic
+  stability, `R(∞)`, the stability intervals and regions, and partitioned tableaus). Both have
+  executed examples on tableaus of the package, and *Stability* shows the stability regions of
+  six tableaus, drawn with `stabilityplot!`.
 
 ## v0.6.8
 
