@@ -29,11 +29,11 @@ using ..SymbolicTableaus: symtype
 const QQ = Rational{BigInt}
 
 """
-The bound on the difference between each SymPy coefficient of a tableau and the coefficient of
-its `BigFloat` tableau, at the default 256 bits of `BigFloat`. It is the bound of that check only;
-the records use the default tolerances of every function.
+The absolute bound on the difference between each SymPy coefficient of a tableau and the
+coefficient of its `BigFloat` tableau, at the default 256 bits of `BigFloat`. It is the bound of
+that check only; the records use the default tolerances of every function.
 """
-const DOCS_RTOL = big"1e-60"
+const SYM_ATOL = big"1e-60"
 
 "The first lines of every generated page."
 const MARKER = "```@meta\nEditURL = \"../families.jl\"\n```\n"
@@ -554,7 +554,7 @@ function build_sym_tableau(f, s)
     tab = Tableau{S}(name, order(ftab), Matrix{S}(a), Vector{S}(b), Vector{S}(c))
     btab = build(f, s, BigFloat)
     for (x, y) in zip([vec(tab.a); tab.b; tab.c], [vec(btab.a); btab.b; btab.c])
-        abs(sym_to_big(x) - y) <= DOCS_RTOL ||
+        abs(sym_to_big(x) - y) <= SYM_ATOL ||
             throw(ArgumentError("a coefficient of $(label(f, s)) differs from the constructor"))
     end
     return tab
