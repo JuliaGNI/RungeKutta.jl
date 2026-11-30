@@ -156,9 +156,10 @@ change to the minor version may break compatibility.
   or a `0×0` `Matrix{T}` for an abstract `T` such as `Any` or `Real`; each returned an empty
   `Vector{Any}`. On a non-empty vector of an abstract element type, such as `Vector{Any}` or
   `Vector{Integer}`, the two solvers return the result of the earlier version: `vcat` or `hcat`
-  promotes the entries of the solves to a common type. `lobatto_nullvector`,
-  `gauss_coefficients` and `lobatto_c_coefficients` with `T = AbstractFloat` now give a result of
-  element type `AbstractFloat`, where the splat gave `BigFloat`.
+  promotes the entries of the solves to a common type. `gauss_coefficients`,
+  `lobatto_c_coefficients`, `lobatto_c̄_coefficients` and `lobatto_nullvector` with
+  `T = AbstractFloat`, and `lobatto_nullvector` with `T = Real`, now give a result of element type
+  `T`, where the earlier version gave `BigFloat`.
 
 ## v0.6.8
 
