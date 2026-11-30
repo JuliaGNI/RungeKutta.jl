@@ -28,7 +28,11 @@ default_type(f) = f === lobatto_nullvector ? Float64 : BigFloat
 @testset "$(rpad("Coefficient functions: concrete inferred result types",80))" begin
     for f in COEFFICIENT_FUNCTIONS, T in (Float64, Float32, BigFloat, QQ)
 
-        @test Base.return_types(f, (Type{T}, Int)) == [result_type(f, T)]
+        # The query takes the type that a call `f(T, s)` passes, `Core.Typeof(T)`: `Type{T}`
+        # up to Julia 1.13, `Core.TypeEgal{T}` from 1.14 on. With the signature `Type{T}`,
+        # Julia 1.14 infers `Any` for eight of these functions, although a call of each infers
+        # the concrete type.
+        @test Base.return_types(f, (Core.Typeof(T), Int)) == [result_type(f, T)]
         for s in (2, 5)
             x = @inferred f(T, s)
             @test x isa result_type(f, T)
