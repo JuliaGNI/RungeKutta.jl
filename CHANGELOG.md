@@ -154,6 +154,17 @@ change to the minor version may break compatibility.
   do not change, except for round-off below `1e-60` in entries that are zero in exact arithmetic.
   This removes K16, K26, K36, K38 and K40, and the registry test runs the 43 `BigFloat` cases of
   these entries, which it marked broken, as tests.
+- `SymplecticConjugateTableau(tab)` stores the order of `tab`, `tab.o`, as its order `o`; it stored
+  the number of stages `tab.s`. `SymplecticPartitionedTableau(tab)` builds the pair
+  `PartitionedTableau(name, tab, SymplecticConjugateTableau(tab))`, whose order is the smaller of
+  the two, so its `o` is now `tab.o` too, where it was `tab.s`. Both agree with `computed_order`.
+  The stored values that change, in the number of stages `s`: Gauss `2s`, Lobatto IIIA, IIIB and
+  IIIC `2s - 2` and Radau IA and IIA `2s - 1`, each where it stored `s`. For example,
+  `SymplecticConjugateTableau(TableauLobattoIIIA(3)).o` is 4, the order of `TableauLobattoIIIB(3)`,
+  where it was 3. Code that reads `o` of such a tableau gets the order and no longer the number
+  of stages. A new testset checks `o` of the
+  conjugate and of the partitioned tableau against `tab.o` and `computed_order`. This removes K43,
+  the stored order of `SymplecticConjugateTableau`.
 
 ### Changed
 

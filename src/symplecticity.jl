@@ -55,7 +55,7 @@ Generates a new tableau with symplectic conjugate coefficients.
 """
 function SymplecticConjugateTableau(tab::Tableau{TT}; name = tab.name, T = TT, R∞ = missing) where {TT}
     Tableau{T}(
-        name, tab.s, symplectic_conjugate_coefficients(tab.a, tab.b), tab.b, tab.c; R∞ = R∞)
+        name, tab.o, symplectic_conjugate_coefficients(tab.a, tab.b), tab.b, tab.c; R∞ = R∞)
 end
 
 """

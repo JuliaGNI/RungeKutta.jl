@@ -402,13 +402,3 @@ fixed; the fix goes in `CHANGELOG.md`.
   lines.
 - **kind:** defect
 - **found:** 2026-11-29
-
-### K43 · `SymplecticConjugateTableau` stores the number of stages as the order
-
-- **location:** `src/symplecticity.jl:57-58`
-- **evidence:** the constructor passes `tab.s` as the order `o` of the new tableau. With
-  `t = TableauLobattoIIIA(3)`, `SymplecticConjugateTableau(t).o` is `3`, where `t.o` and
-  `TableauLobattoIIIB(3).o`, the order of the conjugate family, are `4`. The value is right only
-  where the order equals `s`, as for Lobatto IIIC(2).
-- **kind:** defect
-- **found:** 2026-11-30
