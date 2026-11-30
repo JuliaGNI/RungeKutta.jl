@@ -77,14 +77,16 @@ function Base.:(==)(tab1::PartitionedTableau, tab2::PartitionedTableau)
         && tab1.s == tab2.s
         && tab1.q == tab2.q
         && tab1.p == tab2.p
-        && ((ismissing(tab1.R∞) && ismissing(tab2.R∞)) || (tab1.R∞ == tab2.R∞)))
+        && coalesce(tab1.R∞ == tab2.R∞, ismissing(tab1.R∞) && ismissing(tab2.R∞)))
 end
 
 function Base.isapprox(tab1::PartitionedTableau, tab2::PartitionedTableau; kwargs...)
     (
         tab1.o == tab2.o
         && tab1.s == tab2.s
-        && ((ismissing(tab1.R∞) && ismissing(tab2.R∞)) || (tab1.R∞ == tab2.R∞))
+        &&
+        coalesce(isapprox(tab1.R∞, tab2.R∞; kwargs...),
+            ismissing(tab1.R∞) && ismissing(tab2.R∞))
         && isapprox(tab1.q, tab2.q; kwargs...)
         && isapprox(tab1.p, tab2.p; kwargs...))
 end

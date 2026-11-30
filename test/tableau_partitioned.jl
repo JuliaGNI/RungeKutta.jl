@@ -51,3 +51,23 @@ end
     @test PartitionedTableau(TableauGauss(3)).R∞ == -1
     @test PartitionedTableau(:x, TableauRK4()).R∞ == Inf
 end
+
+@testset "$(rpad("Partitioned Tableau: comparisons with a stored R∞",80))" begin
+    rk4 = TableauRK4()
+    stored(r) = PartitionedTableau(:PRK4, rk4, rk4; R∞ = r)
+    none = PartitionedTableau(:PRK4, rk4, rk4)
+
+    # a stored R∞ against none compares unequal, and each comparison returns a Bool
+    @test (PartitionedTableau(:PRK4, rk4) == none) === false
+    @test isequal(PartitionedTableau(:PRK4, rk4), none) === false
+    @test isapprox(PartitionedTableau(:PRK4, rk4), none) === false
+    @test isapprox(none, PartitionedTableau(:PRK4, rk4)) === false
+
+    @test isequal(PartitionedTableau(:PRK4, rk4), stored(Inf))
+    @test stored(1) != stored(-1)
+
+    # `isapprox` compares R∞ with the tolerance it is given
+    @test stored(1.0) != stored(1.0 + 1e-10)
+    @test isapprox(stored(1.0), stored(1.0 + 1e-10))
+    @test !isapprox(stored(1.0), stored(1.0 + 1e-10); rtol = 1e-12)
+end
