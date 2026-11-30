@@ -4,8 +4,9 @@
 # constructor call.
 
 # The caller's precision holds after a call and after the error for one stage, at the global
-# precision. This testset runs before any other constructor call of the file and stops at its
-# first failure: a constructor that leaves the precision raised would make every later call slower.
+# precision. This testset runs before any other constructor call of the including file and stops
+# at its first failure: a constructor that leaves the precision raised would make every later call
+# slower.
 function _test_lobatto_precision()
     @testset failfast=true "$(rpad("BigFloat precision of the Lobatto constructors",80))" begin
         for f in (TableauLobattoIII, TableauLobattoIIIA, TableauLobattoIIIĀ, TableauLobattoIIIB,
