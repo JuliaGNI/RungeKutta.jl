@@ -325,13 +325,8 @@ route. Each entry is computed once per session.
 """
 function entry_record(f, s)
     get!(RECORDS, (f, s)) do
-        if route(f, s) === :exact
-            tab = build(f, s, QQ)
-            rec = record(tab)
-        else
-            tab = build(f, s, BigFloat)
-            rec = record(tab)
-        end
+        tab = build(f, s, route(f, s) === :exact ? QQ : BigFloat)
+        rec = record(tab)
         s === nothing || tab.s == s ||
             throw(ArgumentError("$(nameof(f))($s) has $(tab.s) stages, not $s"))
         rec
