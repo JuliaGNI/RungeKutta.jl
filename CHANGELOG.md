@@ -70,9 +70,11 @@ change to the minor version may break compatibility.
   them, and the plot of its stability region; a pair shows its order and the orders of its two
   tableaus, its interval on the harmonic oscillator, symmetry and symplecticity. Each property is
   decided in exact arithmetic, `Rational{BigInt}`, where the coefficients are rational with
-  denominators below 2^64, and otherwise in `BigFloat` with the tolerance `1e-60`; in exact
-  arithmetic, the error constant is the `BigFloat` norm of exact residuals and the oscillator
-  interval is a `BigFloat` endpoint; the last column names the arithmetic.
+  denominators below 2^64, and otherwise in `BigFloat` at 256 bits with the default tolerances
+  of each function, `16eps(BigFloat)`; in exact arithmetic, the error constant is the `BigFloat`
+  norm of exact residuals and the oscillator interval is a `BigFloat` endpoint; the last column
+  names the arithmetic. The page of the partitioned tableaus and `methods.md` point to the column
+  `A𝟙 = c` of the single-tableau family pages.
   The pages cover every exported constructor, Gauss with 1 to 4 stages and the other families with
   2 to 4, and now also Lobatto III and Lobatto IIIĀ, IIIB̄, IIID̄, IIIĒ, IIIF̄ and IIIḠ.
   `docs/families.jl` writes them, and `methods.md`, from the same records when `docs/make.jl`
@@ -127,6 +129,15 @@ change to the minor version may break compatibility.
 
 ### Changed
 
+- The tests of the Lobatto tableaus are in two files, `test/tableaus/lobatto.jl` and
+  `test/tableaus/lobatto_bigfloat.jl`, both in the `core` group, and each runs in less than 60 s
+  cold (44 s and 25 s on Julia 1.13.4 at a load average of 4.6 to 6.5, where the single file took
+  109 s). Both files open with the `failfast` check of the caller's `BigFloat` precision, from
+  the new helper `test/helpers/lobatto_precision.jl`, so the suite runs this check twice. The
+  description of `symtype()` in `test/helpers/symtype.jl` is a comment and no longer a docstring,
+  because the docstring after `import SymPyPythonCall` was slow to load: every test file that
+  includes the helper loads faster, and `test/tableaus/gauss.jl` runs in 47 s cold in place of
+  89 s, at a load average of 9.5 to 11.8. This removes K43.
 - The "Diagnostics" section of the README lists the order, stability, plot, symmetry and
   symplecticity functions and links to the documentation, in place of the five functions it listed;
   the docstring of `imaginary_stability_interval` for a `PartitionedTableau` says that `M(ν)` acts

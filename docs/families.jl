@@ -28,8 +28,12 @@ using ..SymbolicTableaus: symtype
 
 const QQ = Rational{BigInt}
 
-"The tolerance of every test on the `BigFloat` route, at the default 256 bits of `BigFloat`."
-const DOCS_RTOL = big"1e-60"
+"""
+The absolute bound on the difference between each SymPy coefficient of a tableau and the
+coefficient of its `BigFloat` tableau, at the default 256 bits of `BigFloat`. It is the bound of
+that check only; the records use the default tolerances of every function.
+"""
+const SYM_ATOL = big"1e-60"
 
 "The first lines of every generated page."
 const MARKER = "```@meta\nEditURL = \"../families.jl\"\n```\n"
@@ -110,8 +114,9 @@ the diagnostics of RungeKutta.jl:
 - Arithmetic: "exact" where every coefficient of the tableau in `Rational{BigInt}` has a
   denominator below ``2^{64}``; every test of the row is then exact, in rational arithmetic, and
   the error constant is the `BigFloat` norm of exact residuals. "BigFloat" where the tableau is
-  built in `BigFloat` with 256 bits; every test of the row then uses `rtol = 1e-60`, and
-  `atol = 1e-60` where the function takes one.
+  built in `BigFloat` with 256 bits; every test of the row then uses the default tolerances of
+  its function, `rtol = 16eps(BigFloat)`, and `atol = 16eps(BigFloat)` where the function takes
+  one.
 
 Where the stated order and the classical order differ, a sentence below the table states both.
 The tableaus are shown with exact coefficients where SymPy gives them. The stability plots use the
@@ -128,8 +133,8 @@ computed from the coefficients by the diagnostics of RungeKutta.jl:
   rooted trees by [`computed_order`](@ref), with the marks of the single tableaus. The order
   conditions use the row sums of the coefficients of `q` and `p`, not their stored nodes, so
   these orders are orders on an autonomous problem. On a non-autonomous problem the order can be
-  lower where `A𝟙 = c` reads "no" for `q` or `p` on its page, or where the nodes of `q` and `p`
-  differ.
+  lower where the nodes of `q` and `p` differ, or where the column `A𝟙 = c` reads "no" for `q` or
+  `p` on the single-tableau family page of that tableau, which the section of the pair links.
 - Order of `q` and order of `p`: the classical orders of the two tableaus.
 - Oscillator interval: the supremum of the ``r ≥ 0`` such that the amplification matrix of one
   step on the harmonic oscillator has spectral radius at most 1 for every step ``ν = h ω`` in
@@ -314,19 +319,14 @@ const RECORDS = Dict{Tuple{Function, Union{Nothing, Int}}, Any}()
 """
     entry_record(f, s)
 
-Return the record of the entry `(f, s)` on its route: `f(Rational{BigInt}[, s])` with the
-defaults on the exact route, `f(BigFloat[, s])` with `rtol = 1e-60` on the `BigFloat` route.
-Each entry is computed once per session.
+Return the record of the entry `(f, s)` on its route, with the default tolerances of every
+function: `f(Rational{BigInt}[, s])` on the exact route, `f(BigFloat[, s])` on the `BigFloat`
+route. Each entry is computed once per session.
 """
 function entry_record(f, s)
     get!(RECORDS, (f, s)) do
-        if route(f, s) === :exact
-            tab = build(f, s, QQ)
-            rec = record(tab)
-        else
-            tab = build(f, s, BigFloat)
-            rec = record(tab; rtol = DOCS_RTOL)
-        end
+        tab = build(f, s, route(f, s) === :exact ? QQ : BigFloat)
+        rec = record(tab)
         s === nothing || tab.s == s ||
             throw(ArgumentError("$(nameof(f))($s) has $(tab.s) stages, not $s"))
         rec
@@ -554,7 +554,7 @@ function build_sym_tableau(f, s)
     tab = Tableau{S}(name, order(ftab), Matrix{S}(a), Vector{S}(b), Vector{S}(c))
     btab = build(f, s, BigFloat)
     for (x, y) in zip([vec(tab.a); tab.b; tab.c], [vec(btab.a); btab.b; btab.c])
-        abs(sym_to_big(x) - y) <= DOCS_RTOL ||
+        abs(sym_to_big(x) - y) <= SYM_ATOL ||
             throw(ArgumentError("a coefficient of $(label(f, s)) differs from the constructor"))
     end
     return tab
@@ -676,9 +676,9 @@ The tables below list each constructor with its stages, its stated order `order(
 classical order computed from the order conditions by [`computed_order`](@ref) and its linear
 order, the order of the stability function, by [`linear_order`](@ref). The classical order is
 the order on an autonomous problem `y' = f(y)`: the order conditions use the row sums `A𝟙`, not
-the stored nodes `c`. Where the column `A𝟙 = c` of a family page reads "no", the order on
-`y' = f(t, y)` can be lower. A family lists one value for each number of stages on its page.
-Each table links to the page of its methods, which shows all their properties.
+the stored nodes `c`. Where the column `A𝟙 = c` of a single-tableau family page reads "no", the
+order on `y' = f(t, y)` can be lower. A family lists one value for each number of stages on its
+page. Each table links to the page of its methods, which shows all their properties.
 """
 
 const METHODS_HEADER = [
