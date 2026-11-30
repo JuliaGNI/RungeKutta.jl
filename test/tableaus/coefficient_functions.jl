@@ -130,21 +130,49 @@ end
             @test size(x) == (0, 0)
         end
     end
-    # Integer weights and nodes give floating-point coefficients.
+    # Integer weights and nodes give floating-point coefficients, also with no stage.
     @test solve_simplifying_assumption_c([0, 1]) == [0.0 0.0; 0.5 0.5]
     @test solve_simplifying_assumption_d([1, 1], [0, 1]) == [0.5 0.0; 0.5 0.0]
-    # An abstract element type gives a matrix of that type, empty or not, with the values of the
-    # concrete element type.
-    for x in (solve_simplifying_assumption_c(Any[]), solve_simplifying_assumption_d(Any[], Any[]))
-        @test x isa Matrix{Any}
+    for x in (@inferred(solve_simplifying_assumption_c(Int[])),
+        @inferred(solve_simplifying_assumption_d(Int[], Int[])))
+        @test x isa Matrix{Float64}
         @test size(x) == (0, 0)
+    end
+    # An abstract element type with no stage gives an empty matrix of that type.
+    for T in (Any, Real)
+        for x in (solve_simplifying_assumption_c(T[]), solve_simplifying_assumption_d(T[], T[]))
+            @test x isa Matrix{T}
+            @test size(x) == (0, 0)
+        end
+    end
+    # An abstract element type with stages gives the matrix that `vcat` and `hcat` build from
+    # the solves, with the element type that they promote to.
+    for T in (Integer, Signed)
+        x = solve_simplifying_assumption_c(T[0, 1])
+        @test x isa Matrix{Float64}
+        @test x == [0.0 0.0; 0.5 0.5]
+    end
+    x = solve_simplifying_assumption_d(Integer[1, 1], Integer[0, 1])
+    @test x isa Matrix{Float64}
+    @test x == [0.5 0.0; 0.5 0.0]
+    # The rational node makes the solves round differently from those of the `Float64` nodes.
+    x = solve_simplifying_assumption_c(Real[0, 1 // 2, 1])
+    @test x isa Matrix{Float64}
+    @test isapprox(x, solve_simplifying_assumption_c([0.0, 0.5, 1.0]); rtol = 8eps())
+    x = solve_simplifying_assumption_c(Any[0, 1])
+    @test x isa Matrix{Float64}
+    @test x == [0.0 0.0; 0.5 0.5]
+    for x in (solve_simplifying_assumption_c(Real[1 // 2]),
+        solve_simplifying_assumption_d(Real[1], Real[1 // 2]))
+        @test size(x) == (1, 1)
+        @test x == fill(0.5, 1, 1)
     end
     b, c = [1 / 6, 2 / 3, 1 / 6], [0.0, 0.5, 1.0]
     x = solve_simplifying_assumption_c(Vector{Any}(c))
-    @test x isa Matrix{Any}
+    @test x isa Matrix{Float64}
     @test x == solve_simplifying_assumption_c(c)
     x = solve_simplifying_assumption_d(Vector{Any}(b), Vector{Any}(c))
-    @test x isa Matrix{Any}
+    @test x isa Matrix{Float64}
     @test x == solve_simplifying_assumption_d(b, c)
 end
 

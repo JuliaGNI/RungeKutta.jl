@@ -81,10 +81,9 @@ function solve_simplifying_assumption_b(c::AbstractVector{T}) where {T}
 end
 
 # The element type of the coefficients that the simplifying assumptions C and D give for nodes
-# and weights of type T: the type of x / k for an integer k, so that integer nodes give
-# floating-point coefficients. An abstract T is kept as it is, because `one` has no method for
-# some abstract types, such as `Any`.
-_quotient_type(::Type{T}) where {T} = isconcretetype(T) ? typeof(one(T) / 1) : T
+# and weights of a concrete type T: the type of x / k for an integer k, so that integer nodes
+# give floating-point coefficients.
+_quotient_type(::Type{T}) where {T} = typeof(one(T) / 1)
 
 @doc raw"""
 Compute the coefficients by solving the simplifying assumption $C(s)$:
@@ -96,14 +95,27 @@ function solve_simplifying_assumption_c(c::AbstractVector{T}) where {T}
     s = length(c)
     M = [c[j]^(k-1) for k in 1:s, j in 1:s]
 
-    # Each row is stored into a matrix of the element type `_quotient_type(T)`, so that the
-    # result type is inferred also where the type of the solve `M \ r` is not, as for a rational
-    # element type.
-    a = Matrix{_quotient_type(T)}(undef, s, s)
-    for i in 1:s
-        a[i, :] = M \ [c[i]^k / k for k in 1:s]
+    # For a concrete T, each row is stored into a matrix of the element type
+    # `_quotient_type(T)`, so that the result type is inferred also where the type of the solve
+    # `M \ r` is not, as for a rational element type. For an abstract T, the element type of the
+    # solves is not known in advance: the rows are stacked by `vcat`, which promotes their
+    # entries, and no stage gives an empty matrix of type T.
+    if isconcretetype(T)
+        a = Matrix{_quotient_type(T)}(undef, s, s)
+        for i in 1:s
+            a[i, :] = M \ [c[i]^k / k for k in 1:s]
+        end
+        return a
+    elseif s == 0
+        return Matrix{T}(undef, 0, 0)
+    else
+        row(i) = begin
+            r = [c[i]^k / k for k in 1:s]
+            M \ r
+        end
+
+        return vcat([transpose(row(i)) for i in 1:s]...)
     end
-    return a
 end
 
 @doc raw"""
@@ -118,13 +130,23 @@ function solve_simplifying_assumption_d(b::AbstractVector{T}, c::AbstractVector{
     s = length(c)
     M = [b[i] * c[i]^(k-1) for k in 1:s, i in 1:s]
 
-    # Each column is stored into a matrix of the element type `_quotient_type(T)`, as in
-    # `solve_simplifying_assumption_c`.
-    a = Matrix{_quotient_type(T)}(undef, s, s)
-    for j in 1:s
-        a[:, j] = M \ [b[j] / k * (1 - c[j]^k) for k in 1:s]
+    # The columns are stored or stacked as the rows in `solve_simplifying_assumption_c`.
+    if isconcretetype(T)
+        a = Matrix{_quotient_type(T)}(undef, s, s)
+        for j in 1:s
+            a[:, j] = M \ [b[j] / k * (1 - c[j]^k) for k in 1:s]
+        end
+        return a
+    elseif s == 0
+        return Matrix{T}(undef, 0, 0)
+    else
+        row(j) = begin
+            r = [b[j] / k * (1 - c[j]^k) for k in 1:s]
+            M \ r
+        end
+
+        return hcat([row(j) for j in 1:s]...)
     end
-    return a
 end
 
 function solve_simplifying_assumption_d(b::AbstractVector, c::AbstractVector)

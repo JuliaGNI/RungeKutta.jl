@@ -152,11 +152,13 @@ change to the minor version may break compatibility.
   `symplectic_conjugate_coefficients` on that branch in the constructors of Lobatto IIIĀ and
   IIIB̄ and Radau IB and IIB. With no stage, `gauss_coefficients(T, 0)`, also for SymPy's `Sym`,
   returns a `0×0` `Matrix{T}`, and the two solvers on an empty vector of element type `T` return a
-  `0×0` `Matrix` of the type of their result, `Matrix{Any}` for `T = Any`; each returned an empty
-  `Vector{Any}`. An abstract element type `T` now gives a result of element type `T`, where the
-  splat gave the type of the entries: `lobatto_nullvector(AbstractFloat, s)` is a
-  `Vector{AbstractFloat}`, not a `Vector{BigFloat}`, and the solvers on a `Vector{Any}` return a
-  `Matrix{Any}` whose entries the splat no longer promotes to a common type.
+  `0×0` `Matrix` of the element type of their result for that `T` (`Matrix{Float64}` for `Int`),
+  or a `0×0` `Matrix{T}` for an abstract `T` such as `Any` or `Real`; each returned an empty
+  `Vector{Any}`. On a non-empty vector of an abstract element type, such as `Vector{Any}` or
+  `Vector{Integer}`, the two solvers return the result of the earlier version: `vcat` or `hcat`
+  promotes the entries of the solves to a common type. `lobatto_nullvector`,
+  `gauss_coefficients` and `lobatto_c_coefficients` with `T = AbstractFloat` now give a result of
+  element type `AbstractFloat`, where the splat gave `BigFloat`.
 
 ## v0.6.8
 
