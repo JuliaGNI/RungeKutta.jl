@@ -70,9 +70,11 @@ change to the minor version may break compatibility.
   them, and the plot of its stability region; a pair shows its order and the orders of its two
   tableaus, its interval on the harmonic oscillator, symmetry and symplecticity. Each property is
   decided in exact arithmetic, `Rational{BigInt}`, where the coefficients are rational with
-  denominators below 2^64, and otherwise in `BigFloat` with the tolerance `1e-60`; in exact
-  arithmetic, the error constant is the `BigFloat` norm of exact residuals and the oscillator
-  interval is a `BigFloat` endpoint; the last column names the arithmetic.
+  denominators below 2^64, and otherwise in `BigFloat` at 256 bits with the default tolerances
+  of each function, `16eps(BigFloat)`; in exact arithmetic, the error constant is the `BigFloat`
+  norm of exact residuals and the oscillator interval is a `BigFloat` endpoint; the last column
+  names the arithmetic. The page of the partitioned tableaus and `methods.md` point to the column
+  `A𝟙 = c` of the single-tableau family pages.
   The pages cover every exported constructor, Gauss with 1 to 4 stages and the other families with
   2 to 4, and now also Lobatto III and Lobatto IIIĀ, IIIB̄, IIID̄, IIIĒ, IIIF̄ and IIIḠ.
   `docs/families.jl` writes them, and `methods.md`, from the same records when `docs/make.jl`

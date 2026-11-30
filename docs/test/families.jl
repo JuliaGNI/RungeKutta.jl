@@ -251,6 +251,19 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         @test all(occursin("on an autonomous problem", t) for t in values(text))
     end
 
+    @testset "the pointers to the column A𝟙 = c" begin
+        # partitioned.md has no column `A𝟙 = c`, so every sentence of the pair introduction and
+        # of methods.md that names the column points to a single-tableau family page
+        @test !any(occursin("`A𝟙 = c`", h) for h in FP.PAIR_HEADER)
+        for intro in (FP.PAIR_INTRO, FP.METHODS_INTRO)
+            sentences = split(replace(intro, '\n' => ' '), ". ")
+            pointers = filter(x -> occursin("`A𝟙 = c`", x), sentences)
+            @test length(pointers) == 1
+            @test occursin("single-tableau family page", only(pointers))
+        end
+        @test occursin("the section of the pair links", FP.PAIR_INTRO)
+    end
+
     @testset "the route" begin
         exact = Set{Tuple{Function, Union{Nothing, Int}}}()
         for f in FP.tableau_list_functions()
@@ -285,9 +298,34 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         end
     end
 
+    @testset "the default tolerances on the BigFloat route" begin
+        for (page, f, s) in all_entries
+            FP.route(f, s) === :BigFloat || continue
+            r = FP.entry_record(f, s)
+            tab = FP.build(f, s, BigFloat)
+            # the record equals the record at the default tolerances of every function
+            @test r == FP.record(tab)
+            # every cell of the row is the one that `rtol = 1e-60` gives
+            cells_of = page.pairs ? FP.pair_cells : FP.method_cells
+            @test cells_of(r) == cells_of(FP.record(tab; rtol = big"1e-60"))
+        end
+        # a perturbation of 1e-70 lies above the defaults, 16eps(BigFloat), and below 1e-60:
+        # the record of an entry on the BigFloat route sees it
+        δ = big"1e-70"
+        perturbed = (T, s) -> begin
+            g = TableauGauss(T, s)
+            T === BigFloat ? Tableau{T}(:Gauss, 2s, g.a .+ δ, g.b, g.c) : g
+        end
+        @test FP.route(perturbed, 2) === :BigFloat
+        r = FP.entry_record(perturbed, 2)
+        @test r.arithmetic == "BigFloat"
+        @test (r.classical.order, r.stage, r.consistent) == (1, 0, false)
+        @test FP.method_record(FP.build(perturbed, 2, BigFloat); rtol = big"1e-60").classical.order ==
+              4
+    end
+
     @testset "the tolerance reaches every call" begin
-        @test FP.DOCS_RTOL == big"1e-60"
-        rtol = FP.DOCS_RTOL
+        rtol = big"1e-60"
         δ = big"1e-70"
         g2 = TableauGauss(BigFloat, 2)
         pg2 = Tableau{BigFloat}(:Gauss, 4, g2.a .+ δ, g2.b .+ [δ, -δ], g2.c)
@@ -342,11 +380,10 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
                    r64.rinf isa Float64)
             @test agree(FP.entry_record(f, s), r64)
         end
-        # an exact-route entry also agrees with its BigFloat route
+        # an exact-route entry also agrees with its BigFloat tableau at the default tolerances
         for (_, f, s) in all_entries
             FP.route(f, s) === :exact || continue
-            @test agree(FP.entry_record(f, s),
-                FP.record(FP.build(f, s, BigFloat); rtol = FP.DOCS_RTOL))
+            @test agree(FP.entry_record(f, s), FP.record(FP.build(f, s, BigFloat)))
         end
     end
 
