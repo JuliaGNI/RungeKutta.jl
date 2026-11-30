@@ -1,10 +1,8 @@
 import SymPyPythonCall
 
-"""
-symtype()
-
-Return `Sym{T}` for `T` being the underlying type of `Sym(1)`.
-"""
+# symtype()
+#
+# Return `Sym{T}` for `T` being the underlying type of `Sym(1)`.
 symtype() = typeof(SymPyPythonCall.Sym(1))
 
 # Convert a symbolic value to a float by evaluating it. SymPyPythonCall's

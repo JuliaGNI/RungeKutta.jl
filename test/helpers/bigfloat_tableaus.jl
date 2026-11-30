@@ -1,5 +1,5 @@
 # The checks of the BigFloat Gauss, Radau and Lobatto tableaus and pairs that
-# test/tableaus/gauss.jl, radau.jl, lobatto.jl, prk.jl and prk_bigfloat.jl share. Each file
+# test/tableaus/gauss.jl, radau.jl, lobatto_bigfloat.jl, prk.jl and prk_bigfloat.jl share. Each file
 # includes this one after `using RungeKutta` and `using Test`, so the names of RungeKutta and
 # Test resolve in the file's module.
 

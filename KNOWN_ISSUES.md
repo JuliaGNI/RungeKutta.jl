@@ -412,13 +412,3 @@ fixed; the fix goes in `CHANGELOG.md`.
   lines.
 - **kind:** defect
 - **found:** 2026-11-29
-
-### K43 · `test/tableaus/lobatto.jl` runs above the 60 s limit of a `core` file, cold
-
-- **location:** `test/tableaus/lobatto.jl`
-- **evidence:** `run-tests.jl <tree> test/tableaus/lobatto.jl` gives `PASS in 103 s` (609 pass)
-  on `ee9c539`, and 106 s (1988 pass) with the `BigFloat` testsets of the Lobatto constructors,
-  at a load average of about 10, CondaPkg set-up included. A fix: split the file, so that each
-  part runs in at most 60 s cold.
-- **kind:** found late
-- **found:** 2026-11-29
