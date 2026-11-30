@@ -96,9 +96,8 @@ end
     # The bounds of the finite nonzero values: in Float64, 32 eps; the measured maximum is
     # 10.5 eps, at Lobatto IIIE(6) and IIIĒ(6), from the Float64 arithmetic: the same
     # coefficients evaluated in BigFloat give 0.53 eps. In BigFloat, 1e-60 absolute; the measured
-    # maximum is 1.1e-70, at Lobatto IIIF(6) and IIIF̄(6), from the 256-bit coefficients divided
-    # by the leading coefficient of Q, 1/665280; 0.23 separates the two closest different closed
-    # forms, -1/2 and 1 - √3.
+    # maximum is 1.8e-76, at Lobatto IIIE(6) and IIIĒ(6); 0.23 separates the two closest
+    # different closed forms, -1/2 and 1 - √3.
     bound(::Type{Float64}) = 32 * eps(Float64)
     bound(::Type{BigFloat}) = big"1e-60"
     for c in SINGLES, T in row_types(c)
@@ -189,7 +188,7 @@ end
 end
 
 @testset "$(rpad("Registry: every broken case is reached once",80))" begin
-    @test length(BROKEN) == 43
+    @test isempty(BROKEN)
     @test all(k -> k[3] === BigFloat, keys(BROKEN))
     for (k, n) in BROKEN_REACHED
         @test n == 1

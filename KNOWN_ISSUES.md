@@ -131,17 +131,6 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** found late
 - **found:** 2026-11-27
 
-### K16 · `linear_order(TableauLobattoIIIF(BigFloat, 6))` is `1`
-
-- **location:** `src/stability.jl:194`
-- **evidence:** `linear_order(TableauLobattoIIIF(BigFloat, 6))` returns `1`, where the linear
-  order of Lobatto IIIF is `2s = 12`. The registry test, `test/tableaus/registry.jl`, marks the
-  case broken, with the tracking issue #66. The cause is the 256-bit tableau
-  of `src/tableaus/lobatto.jl`, whose row sums differ from its nodes by 58.5 `eps(BigFloat)`; K26
-  gives the figures of this and the other `BigFloat` tableaus.
-- **kind:** found late
-- **found:** 2026-11-27
-
 ### K17 · The interval of a pair throws an unclear `ArgumentError` where its conditions overflow
 
 - **location:** `src/stability.jl:359`
@@ -250,26 +239,6 @@ fixed; the fix goes in `CHANGELOG.md`.
   the docstring of `src/stabilityplot.jl` only.
 - **kind:** docs
 - **found:** 2026-11-28, the decided docstrings on the stubs in `src/` and the decided `@recipe`
-
-### K26 · Some `BigFloat` tableaus are less accurate than `eps(BigFloat)`, so `computed_order` and `stage_order` miss their orders
-
-- **location:** `src/tableaus/radau.jl:61`
-- **evidence:** `maximum(abs.(tab.a * ones(BigFloat, s) .- tab.c)) / eps(BigFloat)` is 39.6, 129
-  and 262 for `TableauRadauIA(BigFloat, s)`, s = 4, 5, 6, 92.1 and 272 for
-  `TableauLobattoIIIB(BigFloat, s)`, s = 5, 6, 66.9 for `TableauRadauIB(BigFloat, 5)` and 58.5
-  for `TableauLobattoIIIF(BigFloat, 6)` (`src/tableaus/lobatto.jl:265` and `:480`). The largest
-  residual of a tree condition over its bound `16eps(BigFloat) · |t| · |b|ᵀ|ψ|(t)` is 1.38 for
-  Radau IA(5), 2.81 for Lobatto IIIF(6) and 0.985 for Radau IB(5). So `computed_order` gives 5
-  for Radau IA(5), whose order is 9, 1 for Lobatto IIIF(6), whose order is 10, and
-  `(order = 10, route = :trees, exact = false)` for Radau IA(6), whose order is 11;
-  `stage_order` gives 0 for Radau IA(4), (5) and (6), Lobatto IIIB(5) and (6), Radau IB(5) (4 in
-  `Float64`) and Lobatto IIIF(6) (5 in `Float64`). In `Float64` the same tableaus are within
-  0.5 eps, and `computed_order(TableauRadauIA(Float64, 6))` is 11. The tests of `stage_order`
-  use `BigFloat` only up to Gauss(5), Radau IIA(4), Lobatto IIIA(5) and IIIF(5), and up to three
-  stages for the other families. The registry test, `test/tableaus/registry.jl`, marks the cases
-  of `computed_order` and `isconsistent` broken, with the tracking issue #66.
-- **kind:** found late
-- **found:** 2026-11-28; the same inaccuracy as K16
 
 ### K27 · In `Float32`, `computed_order` gives one order more than the true order for some tableaus with six stages
 
@@ -388,23 +357,6 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** found late
 - **found:** 2026-11-28
 
-### K36 · The `BigFloat` Lobatto IIIF and IIIG pairs with six stages miss their orders in `computed_order`
-
-- **location:** `src/tableaus/lobatto.jl:480`
-- **evidence:** at the default `rtol`, `computed_order(f(BigFloat, 6))` is
-  `(order = 1, route = :trees, exact = true)` for `TableauLobattoIIIFIIIF̄` and
-  `TableauLobattoIIIF̄IIIF`, and `(order = 2, route = :trees, exact = true)` for
-  `TableauLobattoIIIGIIIḠ`; the stated order of the three is 10, and the fields `q` and `p` give
-  the same orders. The largest residual of a bicoloured tree condition over its bound
-  `16eps(BigFloat) · |t| · |b_root|ᵀ|ψ|(t)` is 1.20 at the trees of order 2 for the two IIIF
-  pairs, and 1.07 at the trees of order 3 for IIIG–IIIḠ. `computed_order` of the single
-  `TableauLobattoIIIF(BigFloat, 6)` is 1 and of `TableauLobattoIIIG(BigFloat, 6)` is 2. In
-  `Float64`, `computed_order(f(Float64, 6))` is `(order = 10, route = :trees, exact = true)` for
-  `TableauLobattoIIIFIIIF̄` and `TableauLobattoIIIGIIIḠ`. The registry test,
-  `test/tableaus/registry.jl`, marks the three pairs broken, with the tracking issue #66.
-- **kind:** found late
-- **found:** 2026-11-28; the same inaccuracy as K26
-
 ### K37 · A tree condition whose residual and bound both overflow to `Inf` holds in `computed_order`
 
 - **location:** `src/order_conditions.jl:215`, `src/order_conditions_partitioned.jl:112`
@@ -423,20 +375,6 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** found late
 - **found:** 2026-11-28
 
-### K38 · At the default `rtol`, the `BigFloat` Radau IB and Lobatto IIIF tableaus with four stages lose their stage order or their symmetry
-
-- **location:** `src/tableaus/radau.jl:93`, `src/tableaus/lobatto.jl:480` and `:503`
-- **evidence:** `maximum(abs.(tab.a * ones(BigFloat, 4) .- tab.c))` is 20.8 eps(BigFloat) for
-  `tab = TableauRadauIB(BigFloat, 4)`, so `stage_order(tab)` gives 0 and `isconsistent(tab)` gives
-  `false`; in `Float64` the stage order is 3. The symmetry residual
-  `maximum(abs(a[s+1-i, s+1-j] + a[i, j] - b[j]))` is 179 and 190 eps(BigFloat) for
-  `TableauLobattoIIIF(BigFloat, 4)` and `TableauLobattoIIIF̄(BigFloat, 4)`, so `issymmetric` gives
-  `false` for both; in `Float64` it gives `true`. With `atol = rtol = big"1e-60"` the stage order
-  is 3 and `issymmetric` gives `true`. The family pages of the docs (`docs/families.jl`) pass
-  `rtol = 1e-60` on the `BigFloat` route for this reason.
-- **kind:** found late
-- **found:** 2026-11-29; the same inaccuracy as K26
-
 ### K39 · `tableaus_markdown` in the docs has no caller, and two docstrings name `@eval` blocks that no page has
 
 - **location:** `docs/SymbolicTableaus.jl:44-47`
@@ -448,31 +386,6 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** dead code
 - **found:** 2026-11-29; the module moves verbatim out of `docs/make.jl`, as the spec of the
   family pages decides
-
-### K40 · More `BigFloat` Radau and Lobatto tableaus with five and six stages miss their orders, their consistency or their linear order at the default `rtol`
-
-- **location:** `src/tableaus/radau.jl:93` and `:175`, `src/tableaus/lobatto.jl:231`, `:340`,
-  `:395`, `:430`, `:450`, `:503`, `:527` and `:549`
-- **evidence:** at the default `rtol`, with `f(BigFloat, s)`:
-  - `computed_order` is `(order = 10, route = :trees, exact = false)` for Radau IB(6) and IIB(6),
-    whose order is 11; 9 for Lobatto IIIC̄(6), 1 for IIIF̄(6) and 2 for IIIḠ(6), whose order is
-    10;
-  - `isconsistent` is `false`, where `maximum(abs.(tab.a * ones(BigFloat, s) .- tab.c))` is, in
-    `eps(BigFloat)`, 131.5 for Radau IB(6), 17.0 and 59.0 for IIB(5) and (6), 26.3 and 235.6 for
-    Lobatto IIIĀ(5) and (6), 153.5 for IIIC̄(6), 87.8 for IIID̄(6), 46.1 and 136.0 for IIIE(5) and
-    (6), 118.0 for IIIĒ(6), 46.8 and 133.5 for IIIF̄(5) and (6), 23.4 and 66.7 for IIIG(5) and (6),
-    and 23.3 and 67.1 for IIIḠ(5) and (6); Radau IB(4) is K38;
-  - `linear_order` is 9 for Lobatto IIIC̄(6), 1 for IIIF̄(6) and 2 for IIIG(6) and IIIḠ(6), where
-    it is 10, 12, 10 and 10;
-  - `computed_order` of the pairs `TableauLobattoIIICIIIC̄(BigFloat, 6)` and
-    `TableauLobattoIIIC̄IIIC(BigFloat, 6)` is 9, where it is 10.
-
-  The coefficients of these constructors at 256 bits differ from the same constructors at 512
-  bits by 22 to 68 567 `eps(BigFloat)`. In `Float64` each gives its order, its consistency and its
-  linear order. The registry test, `test/tableaus/registry.jl`, marks each case broken with the
-  tracking issue #66.
-- **kind:** found late
-- **found:** 2026-11-29; the same inaccuracy as K26
 
 ### K41 · The observed-order test cannot tell which problem the seven tableaus with c ≠ A𝟙 run on
 
@@ -486,3 +399,26 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** not verified
 - **found:** 2026-11-29; the route by name for the tableaus with c ≠ A𝟙, as the spec of the
   registry test decides it
+
+### K42 · The 15 Lobatto constructors repeat one block of five to seven lines
+
+- **location:** `src/tableaus/lobatto.jl:179-588`
+- **evidence:** each constructor calls `_at_working_precision` with its coefficient function, the
+  Lobatto weights and nodes, and passes the result to `Tableau{T}`; only the coefficient
+  function, the name, the stored R∞ and the conjugation differ. On `ee9c539`, each of the 15
+  bodies has the same shape without `_at_working_precision`: the coefficient function, the
+  Lobatto weights and nodes, a conjugation in some, and a call of `Tableau{T}`. A helper of about
+  10 lines, such as `_lobatto_tableau(T, name, s, coeffs; conjugate, R∞)`, removes about 60
+  lines.
+- **kind:** defect
+- **found:** 2026-11-29
+
+### K43 · `test/tableaus/lobatto.jl` runs above the 60 s limit of a `core` file, cold
+
+- **location:** `test/tableaus/lobatto.jl`
+- **evidence:** `run-tests.jl <tree> test/tableaus/lobatto.jl` gives `PASS in 103 s` (609 pass)
+  on `ee9c539`, and 106 s (1988 pass) with the `BigFloat` testsets of the Lobatto constructors,
+  at a load average of about 10, CondaPkg set-up included. A fix: split the file, so that each
+  part runs in at most 60 s cold.
+- **kind:** found late
+- **found:** 2026-11-29

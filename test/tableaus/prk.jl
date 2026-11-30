@@ -3,6 +3,8 @@ using Test
 
 using RungeKutta: name, order, nstages, coefficients, weights, nodes
 
+include("../helpers/bigfloat_tableaus.jl")
+
 @testset "$(rpad("Partitioned Tableaus",80))" begin
     @test typeof(PartitionedTableau(:PRK4, TableauRK4(), TableauRK4())) <:
           PartitionedTableau
@@ -166,4 +168,20 @@ using RungeKutta: name, order, nstages, coefficients, weights, nodes
     @test isfullyimplicit(TableauLobattoIIICIIIC̄(3))
     @test isfullyimplicit(TableauLobattoIIIC̄IIIC(2))
     @test isfullyimplicit(TableauLobattoIIIC̄IIIC(3))
+end
+
+# The pairs at s = 6 take 10 to 14 s each and are in the `slow` file prk_bigfloat.jl.
+@testset "$(rpad("BigFloat partitioned tableaus",80))" begin
+    for s in 1:5
+        _test_bigfloat_pair(PartitionedTableauGauss, s)
+    end
+
+    for f in (TableauLobattoIIIAIIIB, TableauLobattoIIIBIIIA, TableauLobattoIIIAIIIĀ,
+        TableauLobattoIIIBIIIB̄, TableauLobattoIIICIIIC̄, TableauLobattoIIIC̄IIIC,
+        TableauLobattoIIIDIIID̄, TableauLobattoIIIEIIIĒ, TableauLobattoIIIFIIIF̄,
+        TableauLobattoIIIF̄IIIF, TableauLobattoIIIGIIIḠ)
+        for s in 2:5
+            _test_bigfloat_pair(f, s)
+        end
+    end
 end

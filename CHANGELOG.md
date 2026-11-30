@@ -91,9 +91,7 @@ change to the minor version may break compatibility.
   linear order of a function of `TableauList` against its stated order), the
   residuals of `order_conditions` against RootedTrees.jl, the observed order of each single
   tableau on a nonlinear non-autonomous system in `BigFloat`, and the coefficients against the
-  reference file `test/tableaus/coefficients.toml`. The 43 `BigFloat` cases whose 256-bit
-  coefficients are not accurate enough for the default `rtol` are marked broken, with the entries
-  of `KNOWN_ISSUES.md` that measure them. The group replaces the testset of
+  reference file `test/tableaus/coefficients.toml`. The group replaces the testset of
   `test/tableaus/tableaus.jl` that checked the order conditions up to order four of the explicit
   tableaus.
 - `scripts/checksum_tableaus.jl` prints the coefficients of every single tableau of the registry,
@@ -111,6 +109,21 @@ change to the minor version may break compatibility.
 - `issymmetric(tab::PartitionedTableau; atol, rtol)` passes its keywords on to both tableaus; it
   ignored them before, so that the `BigFloat` Lobatto IIIF–IIIF̄ pair with four stages was not
   symmetric at `atol = rtol = 1e-60`.
+- `TableauGauss` and every constructor of the Radau and Lobatto families (Radau IA, IB, IIA, IIB;
+  Lobatto III, IIIA, IIIĀ, IIIB, IIIB̄, IIIC, IIIC̄, IIID, IIID̄, IIIE, IIIĒ, IIIF, IIIF̄, IIIG,
+  IIIḠ) compute their coefficients, nodes and weights at the working precision `2p`, twice the
+  caller's `BigFloat` precision `p`, and round each entry once to `p`. Computed at `p`, the
+  `BigFloat` entries lost up to tens of thousands of `eps(BigFloat)` at six stages, so that
+  `computed_order`, `stage_order`, `linear_order`, `isconsistent` and `issymmetric` missed the
+  orders and properties of many of these tableaus with five or six stages, and of some with four;
+  the computed order of Lobatto IIIF(6) was 1. Each `BigFloat` entry now has the caller's
+  precision. At 256 bits and up to six stages, each entry is within `eps(BigFloat)` of the same
+  constructor run at 1024 bits, each of these `BigFloat` tableaus gives its stated classical
+  order and the predicates of its `Float64` tableau, and the partitioned Gauss and Lobatto
+  tableaus built from them give their stated classical order. The `Float64` and `Float32` entries
+  do not change, except for round-off below `1e-60` in entries that are zero in exact arithmetic.
+  This removes K16, K26, K36, K38 and K40, and the registry test runs the 43 `BigFloat` cases of
+  these entries, which it marked broken, as tests.
 
 ### Changed
 

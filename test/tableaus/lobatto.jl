@@ -2,6 +2,7 @@ using RungeKutta
 using Test
 
 include("../helpers/symtype.jl")
+include("../helpers/bigfloat_tableaus.jl")
 
 import LinearAlgebra
 
@@ -11,6 +12,24 @@ using RungeKutta.Tableaus: lobatto_nullvector,
                            lobatto_c_coefficients, lobatto_c̄_coefficients,
                            lobatto_d_coefficients, lobatto_e_coefficients,
                            lobatto_f_coefficients, lobatto_g_coefficients
+
+# The caller's precision holds after a call and after the error for one stage, at the global
+# precision. This testset runs before any other constructor call of the file and stops at its
+# first failure: a constructor that leaves the precision raised would make every later call slower.
+@testset failfast=true "$(rpad("BigFloat precision of the Lobatto constructors",80))" begin
+    for f in (TableauLobattoIII, TableauLobattoIIIA, TableauLobattoIIIĀ, TableauLobattoIIIB,
+        TableauLobattoIIIB̄, TableauLobattoIIIC, TableauLobattoIIIC̄, TableauLobattoIIID,
+        TableauLobattoIIID̄, TableauLobattoIIIE, TableauLobattoIIIĒ, TableauLobattoIIIF,
+        TableauLobattoIIIF̄, TableauLobattoIIIG, TableauLobattoIIIḠ)
+        p = precision(BigFloat)
+        f(BigFloat, 2)
+        @test precision(BigFloat) == p
+        # ast-grep-ignore: test-throws-bare-type
+        @test_throws ErrorException f(BigFloat, 1)
+        @test_throws r"^Lobatto \S+ coefficients for one stage are not defined\.$" f(BigFloat, 1)
+        @test precision(BigFloat) == p
+    end
+end
 
 @testset "$(rpad("Lobatto Tableaus",80))" begin
     @test_throws ErrorException lobatto_legendre_nodes(BigFloat, 1)
@@ -494,5 +513,38 @@ end
         @test _linear_order(TableauLobattoIIIF̄(BigFloat, s)) == 2s
         @test _linear_order(TableauLobattoIIIG(BigFloat, s)) == 2s - 2
         @test _linear_order(TableauLobattoIIIḠ(BigFloat, s)) == 2s - 2
+    end
+end
+
+@testset "$(rpad("BigFloat Lobatto tableaus",80))" begin
+    for f in (TableauLobattoIII, TableauLobattoIIIA, TableauLobattoIIIĀ, TableauLobattoIIIB,
+        TableauLobattoIIIB̄, TableauLobattoIIIC, TableauLobattoIIIC̄, TableauLobattoIIID,
+        TableauLobattoIIID̄, TableauLobattoIIIE, TableauLobattoIIIĒ, TableauLobattoIIIF,
+        TableauLobattoIIIF̄, TableauLobattoIIIG, TableauLobattoIIIḠ)
+        for s in 2:6
+            _test_bigfloat_tableau(f, s)
+        end
+
+        _test_bigfloat_precision(f, 6)
+    end
+
+    for f in (TableauLobattoIIIB, TableauLobattoIIIF, TableauLobattoIIIG)
+        for p in (128, 512)
+            _test_bigfloat_orders_at(f, 6, p)
+        end
+    end
+end
+
+# The working precision 2p holds the loss of Lobatto IIIF with more stages than the tests above
+# reach: at 256 bits and twelve stages, each entry is within eps(BigFloat) of the entry built at
+# 1024 bits with 2p, and a working precision of p plus 32 bits leaves an entry about
+# 1000 eps(BigFloat) away.
+@testset "$(rpad("BigFloat Lobatto IIIF with twelve stages",80))" begin
+    setprecision(BigFloat, 256) do
+        tab = TableauLobattoIIIF(BigFloat, 12)
+        exact = setprecision(() -> TableauLobattoIIIF(BigFloat, 12), BigFloat, 1024)
+        for (x, y) in ((tab.a, exact.a), (tab.b, exact.b), (tab.c, exact.c))
+            @test maximum(abs.(x .- y)) <= eps(BigFloat)
+        end
     end
 end

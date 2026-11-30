@@ -59,9 +59,11 @@ Prescribing one endpoint costs one degree of exactness relative to Gauss, giving
 Contrast [`TableauRadauIIA`](@ref), which prescribes the right endpoint instead.
 
 """ * reference(Val(:RadauIA)) function TableauRadauIA(::Type{T}, s) where {T}
-    Tableau{T}(:RadauIA, 2s-1, radau_1_coefficients(s),
-        radau_legendre_weights(BigFloat, s, Val(:left)),
-        radau_legendre_nodes(BigFloat, s, Val(:left)); R∞ = 0)
+    abc = _at_working_precision() do
+        (radau_1_coefficients(s), radau_legendre_weights(BigFloat, s, Val(:left)),
+            radau_legendre_nodes(BigFloat, s, Val(:left)))
+    end
+    Tableau{T}(:RadauIA, 2s-1, abc...; R∞ = 0)
 end
 
 TableauRadauIA(s) = TableauRadauIA(Float64, s)
@@ -91,12 +93,14 @@ all ``1 \\le i,j \\le s``.
 $(reference(Val(:RadauIB)))
 """
 function TableauRadauIB(::Type{T}, s) where {T}
-    a = radau_1_coefficients(BigFloat, s)
-    b = radau_legendre_weights(BigFloat, s, Val(:left))
-    ā = symplectic_conjugate_coefficients(a, b)
+    abc = _at_working_precision() do
+        a = radau_1_coefficients(BigFloat, s)
+        b = radau_legendre_weights(BigFloat, s, Val(:left))
+        ā = symplectic_conjugate_coefficients(a, b)
+        ((a .+ ā) ./ 2, b, radau_legendre_nodes(BigFloat, s, Val(:left)))
+    end
 
-    Tableau{T}(:RadauIB, 2s-1, (a .+ ā) ./ 2, b,
-        radau_legendre_nodes(BigFloat, s, Val(:left)); R∞ = 0)
+    Tableau{T}(:RadauIB, 2s-1, abc...; R∞ = 0)
 end
 
 TableauRadauIB(s) = TableauRadauIB(Float64, s)
@@ -141,9 +145,11 @@ why Radau IIA rather than [`TableauRadauIA`](@ref) is the workhorse for stiff an
 differential-algebraic problems. Both have order $2s-1$.
 
 """ * reference(Val(:RadauIIA)) function TableauRadauIIA(::Type{T}, s) where {T}
-    Tableau{T}(:RadauIIA, 2s-1, radau_2_coefficients(s),
-        radau_legendre_weights(BigFloat, s, Val(:right)),
-        radau_legendre_nodes(BigFloat, s, Val(:right)); R∞ = 0)
+    abc = _at_working_precision() do
+        (radau_2_coefficients(s), radau_legendre_weights(BigFloat, s, Val(:right)),
+            radau_legendre_nodes(BigFloat, s, Val(:right)))
+    end
+    Tableau{T}(:RadauIIA, 2s-1, abc...; R∞ = 0)
 end
 
 TableauRadauIIA(s) = TableauRadauIIA(Float64, s)
@@ -173,12 +179,14 @@ all ``1 \\le i,j \\le s``.
 $(reference(Val(:RadauIIB)))
 """
 function TableauRadauIIB(::Type{T}, s) where {T}
-    a = radau_2_coefficients(BigFloat, s)
-    b = radau_legendre_weights(BigFloat, s, Val(:right))
-    ā = symplectic_conjugate_coefficients(a, b)
+    abc = _at_working_precision() do
+        a = radau_2_coefficients(BigFloat, s)
+        b = radau_legendre_weights(BigFloat, s, Val(:right))
+        ā = symplectic_conjugate_coefficients(a, b)
+        ((a .+ ā) ./ 2, b, radau_legendre_nodes(BigFloat, s, Val(:right)))
+    end
 
-    Tableau{T}(:RadauIIB, 2s-1, (a .+ ā) ./ 2, b,
-        radau_legendre_nodes(BigFloat, s, Val(:right)); R∞ = 0)
+    Tableau{T}(:RadauIIB, 2s-1, abc...; R∞ = 0)
 end
 
 TableauRadauIIB(s) = TableauRadauIIB(Float64, s)

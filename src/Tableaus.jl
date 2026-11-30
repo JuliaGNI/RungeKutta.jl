@@ -13,6 +13,26 @@ using ..RungeKutta: _nullvector
 
 export description, reference
 
+"""
+```julia
+_at_working_precision(f)
+```
+
+Calls `f()` with the `BigFloat` precision set to `2p`, twice the caller's precision `p`, and
+rounds each entry of each array of the tuple that `f` returns once to `p`, to nearest, whatever
+the caller's `BigFloat` rounding mode. The Gauss, Radau and Lobatto constructors compute their
+coefficients, nodes and weights in `f`: computed at `p`, these lose many bits, and the working
+precision `2p` keeps `p` bits of margin for that loss. The caller's precision holds again on
+return and on an exception.
+"""
+function _at_working_precision(f)
+    p = precision(BigFloat)
+    results = setprecision(BigFloat, 2p) do
+        f()
+    end
+    map(x -> BigFloat.(x, RoundNearest; precision = p), results)
+end
+
 include("tableaus/dirk.jl")
 
 export TableauCrankNicolson,

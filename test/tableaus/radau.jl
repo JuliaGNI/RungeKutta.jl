@@ -2,9 +2,25 @@ using RungeKutta
 using Test
 
 include("../helpers/symtype.jl")
+include("../helpers/bigfloat_tableaus.jl")
 
 using QuadratureRules: radau_legendre_nodes, radau_legendre_weights
 using RungeKutta.Tableaus: radau_1_coefficients, radau_2_coefficients
+
+# The caller's precision holds after a call and after the error for one stage, at the global
+# precision. This testset runs before any other constructor call of the file and stops at its
+# first failure: a constructor that leaves the precision raised would make every later call slower.
+@testset failfast=true "$(rpad("BigFloat precision of the Radau constructors",80))" begin
+    for f in (TableauRadauIA, TableauRadauIB, TableauRadauIIA, TableauRadauIIB)
+        p = precision(BigFloat)
+        f(BigFloat, 2)
+        @test precision(BigFloat) == p
+        # ast-grep-ignore: test-throws-bare-type
+        @test_throws ErrorException f(BigFloat, 1)
+        @test_throws r"^Radau \S+ coefficients for one stage are not defined\.$" f(BigFloat, 1)
+        @test precision(BigFloat) == p
+    end
+end
 
 @testset "$(rpad("Radau Tableaus",80))" begin
 
@@ -183,6 +199,22 @@ using RungeKutta.Tableaus: radau_1_coefficients, radau_2_coefficients
         for k in 0:(2s - 2)
             @test sum(b₁ .* c₁ .^ k) ≈ 1 / BigFloat(k+1) atol=1E-60
             @test sum(b₂ .* c₂ .^ k) ≈ 1 / BigFloat(k+1) atol=1E-60
+        end
+    end
+end
+
+@testset "$(rpad("BigFloat Radau tableaus",80))" begin
+    for f in (TableauRadauIA, TableauRadauIB, TableauRadauIIA, TableauRadauIIB)
+        for s in 2:6
+            _test_bigfloat_tableau(f, s)
+        end
+
+        _test_bigfloat_precision(f, 6)
+    end
+
+    for f in (TableauRadauIA, TableauRadauIB)
+        for p in (128, 512)
+            _test_bigfloat_orders_at(f, 6, p)
         end
     end
 end

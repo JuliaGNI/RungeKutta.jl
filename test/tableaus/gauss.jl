@@ -2,9 +2,19 @@ using RungeKutta
 using Test
 
 include("../helpers/symtype.jl")
+include("../helpers/bigfloat_tableaus.jl")
 
 import QuadratureRules: gauss_legendre_nodes, gauss_legendre_weights
 import RungeKutta.Tableaus: gauss_coefficients
+
+# The caller's precision holds after a call, at the global precision. This testset runs before any
+# other constructor call of the file and stops at its first failure: a constructor that leaves the
+# precision raised would make every later call slower.
+@testset failfast=true "$(rpad("BigFloat precision of the Gauss constructor",80))" begin
+    p = precision(BigFloat)
+    TableauGauss(BigFloat, 2)
+    @test precision(BigFloat) == p
+end
 
 @testset "$(rpad("Gauss Tableaus",80))" begin
     function _getTableauGLRK1(T = Float64)
@@ -247,6 +257,30 @@ import RungeKutta.Tableaus: gauss_coefficients
 
         for k in 0:(2s - 1)
             @test sum(b .* c .^ k) ≈ 1 / BigFloat(k+1) atol=1E-60
+        end
+    end
+end
+
+@testset "$(rpad("BigFloat Gauss tableaus",80))" begin
+    for s in 1:6
+        _test_bigfloat_tableau(TableauGauss, s)
+    end
+
+    _test_bigfloat_precision(TableauGauss, 6)
+end
+
+# Each entry is rounded to nearest also where the caller's BigFloat rounding mode is another one:
+# within half a unit in the last place of the entry built at 1024 bits, as in
+# `_test_bigfloat_tableau`. A rounding down or up leaves most entries more than half a unit away.
+@testset "$(rpad("BigFloat Gauss tableaus under other rounding modes",80))" begin
+    setprecision(BigFloat, 256) do
+        exact = setprecision(() -> TableauGauss(BigFloat, 3), BigFloat, 1024)
+        for r in (RoundDown, RoundUp)
+            tab = setrounding(() -> TableauGauss(BigFloat, 3), BigFloat, r)
+            for (x, y) in ((tab.a, exact.a), (tab.b, exact.b), (tab.c, exact.c))
+                @test all(abs(xᵢ - yᵢ) <= eps(xᵢ) / 2 * (1 + 2.0^-20)
+                for (xᵢ, yᵢ) in zip(x, y))
+            end
         end
     end
 end

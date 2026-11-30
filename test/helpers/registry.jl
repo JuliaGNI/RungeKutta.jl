@@ -2,8 +2,7 @@
 # `test/tableaus/observed_order.jl`, `test/tableaus/coefficients.jl` and
 # `scripts/checksum_tableaus.jl`: every single tableau and every partitioned pair that the package
 # tabulates, the closed forms of their properties, and the table `BROKEN` of the cases that fail at
-# the default `rtol` in `BigFloat` because the 256-bit coefficients of their constructors are not
-# accurate to `eps(BigFloat)`.
+# the default `rtol`.
 
 using RungeKutta
 
@@ -123,58 +122,10 @@ function closed_linear_order((f, s)::Case)
     return 2s - 2
 end
 
-# The cases that fail at the default `rtol` in `BigFloat`, by the property that fails, with the
-# entry of `KNOWN_ISSUES.md` that measures each. The coefficients of these constructors at 256
-# bits differ from a 512-bit build by 12 to 79 707 eps(BigFloat). Every key is tracked by
-# JuliaGNI/RungeKutta.jl#66.
-const BROKEN = Dict{Tuple{Function, Int, DataType, Symbol}, String}(
-    # computed_order of a single tableau
-    (TableauRadauIA, 5, BigFloat, :computed_order) => "K26",
-    (TableauRadauIA, 6, BigFloat, :computed_order) => "K26",
-    (TableauLobattoIIIF, 6, BigFloat, :computed_order) => "K26",
-    (TableauLobattoIIIG, 6, BigFloat, :computed_order) => "K36",
-    (TableauRadauIB, 6, BigFloat, :computed_order) => "K40",
-    (TableauRadauIIB, 6, BigFloat, :computed_order) => "K40",
-    (TableauLobattoIIIC̄, 6, BigFloat, :computed_order) => "K40",
-    (TableauLobattoIIIF̄, 6, BigFloat, :computed_order) => "K40",
-    (TableauLobattoIIIḠ, 6, BigFloat, :computed_order) => "K40",
-    # isconsistent
-    (TableauRadauIA, 4, BigFloat, :isconsistent) => "K26",
-    (TableauRadauIA, 5, BigFloat, :isconsistent) => "K26",
-    (TableauRadauIA, 6, BigFloat, :isconsistent) => "K26",
-    (TableauRadauIB, 5, BigFloat, :isconsistent) => "K26",
-    (TableauLobattoIIIB, 5, BigFloat, :isconsistent) => "K26",
-    (TableauLobattoIIIB, 6, BigFloat, :isconsistent) => "K26",
-    (TableauLobattoIIIF, 6, BigFloat, :isconsistent) => "K26",
-    (TableauRadauIB, 4, BigFloat, :isconsistent) => "K38",
-    (TableauRadauIB, 6, BigFloat, :isconsistent) => "K40",
-    (TableauRadauIIB, 5, BigFloat, :isconsistent) => "K40",
-    (TableauRadauIIB, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIĀ, 5, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIĀ, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIC̄, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIID̄, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIE, 5, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIE, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIĒ, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIF̄, 5, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIF̄, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIG, 5, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIG, 6, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIḠ, 5, BigFloat, :isconsistent) => "K40",
-    (TableauLobattoIIIḠ, 6, BigFloat, :isconsistent) => "K40",
-    # linear_order
-    (TableauLobattoIIIF, 6, BigFloat, :linear_order) => "K16",
-    (TableauLobattoIIIC̄, 6, BigFloat, :linear_order) => "K40",
-    (TableauLobattoIIIF̄, 6, BigFloat, :linear_order) => "K40",
-    (TableauLobattoIIIG, 6, BigFloat, :linear_order) => "K40",
-    (TableauLobattoIIIḠ, 6, BigFloat, :linear_order) => "K40",
-    # computed_order of a pair
-    (TableauLobattoIIIFIIIF̄, 6, BigFloat, :pair_computed_order) => "K36",
-    (TableauLobattoIIIF̄IIIF, 6, BigFloat, :pair_computed_order) => "K36",
-    (TableauLobattoIIIGIIIḠ, 6, BigFloat, :pair_computed_order) => "K36",
-    (TableauLobattoIIICIIIC̄, 6, BigFloat, :pair_computed_order) => "K40",
-    (TableauLobattoIIIC̄IIIC, 6, BigFloat, :pair_computed_order) => "K40")
+# The cases that fail at the default `rtol`, keyed by the constructor, the number of stages, the
+# element type and the property that fails, each with the entry of `KNOWN_ISSUES.md` that
+# measures it. No case fails, so the table is empty; the row of a key runs as a broken test.
+const BROKEN = Dict{Tuple{Function, Int, DataType, Symbol}, String}()
 
 # How often each key of `BROKEN` is looked up; `registry.jl` asserts that each is looked up once.
 const BROKEN_REACHED = Dict(k => 0 for k in keys(BROKEN))

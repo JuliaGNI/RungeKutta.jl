@@ -177,9 +177,11 @@ Sometimes this tableau is also referred to as Lobatto IIIC*.
 $(reference(Val(:LobattoIII)))
 """
 function TableauLobattoIII(::Type{T}, s) where {T}
-    Tableau{T}(
-        :LobattoIII, 2s-2, lobatto_c̄_coefficients(s), lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^(s+1))
+    abc = _at_working_precision() do
+        (lobatto_c̄_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIII, 2s-2, abc...; R∞ = (-1)^(s+1))
 end
 
 function reference(::Val{:LobattoIIIA})
@@ -209,9 +211,11 @@ The constructor takes the number of stages `s` and optionally the element type `
 $(reference(Val(:LobattoIIIA)))
 """
 function TableauLobattoIIIA(::Type{T}, s) where {T}
-    Tableau{T}(:LobattoIIIA, 2s-2, lobatto_a_coefficients(s),
-        lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^(s+1))
+    abc = _at_working_precision() do
+        (lobatto_a_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIA, 2s-2, abc...; R∞ = (-1)^(s+1))
 end
 
 """
@@ -229,11 +233,13 @@ by the symplecticity condition and not by the formula for Lobatto IIIB and thus 
 values are slightly different.
 """
 function TableauLobattoIIIĀ(::Type{T}, s) where {T}
-    a = lobatto_a_coefficients(s)
-    b = lobatto_legendre_weights(BigFloat, s)
-    ā = symplectic_conjugate_coefficients(a, b)
-    Tableau{T}(
-        :LobattoIIIĀ, 2s-2, ā, b, lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^(s+1))
+    abc = _at_working_precision() do
+        a = lobatto_a_coefficients(s)
+        b = lobatto_legendre_weights(BigFloat, s)
+        ā = symplectic_conjugate_coefficients(a, b)
+        (ā, b, lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIĀ, 2s-2, abc...; R∞ = (-1)^(s+1))
 end
 
 function reference(::Val{:LobattoIIIB})
@@ -263,9 +269,11 @@ The constructor takes the number of stages `s` and optionally the element type `
 $(reference(Val(:LobattoIIIB)))
 """
 function TableauLobattoIIIB(::Type{T}, s) where {T}
-    Tableau{T}(:LobattoIIIB, 2s-2, lobatto_b_coefficients(s),
-        lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^(s+1))
+    abc = _at_working_precision() do
+        (lobatto_b_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIB, 2s-2, abc...; R∞ = (-1)^(s+1))
 end
 
 """
@@ -283,11 +291,13 @@ by the symplecticity condition and not by the formula for Lobatto IIIA and thus 
 values are slightly different.
 """
 function TableauLobattoIIIB̄(::Type{T}, s) where {T}
-    a = lobatto_b_coefficients(s)
-    b = lobatto_legendre_weights(BigFloat, s)
-    ā = symplectic_conjugate_coefficients(a, b)
-    Tableau{T}(
-        :LobattoIIIB̄, 2s-2, ā, b, lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^(s+1))
+    abc = _at_working_precision() do
+        a = lobatto_b_coefficients(s)
+        b = lobatto_legendre_weights(BigFloat, s)
+        ā = symplectic_conjugate_coefficients(a, b)
+        (ā, b, lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIB̄, 2s-2, abc...; R∞ = (-1)^(s+1))
 end
 
 function reference(::Val{:LobattoIIIC})
@@ -318,9 +328,11 @@ The constructor takes the number of stages `s` and optionally the element type `
 $(reference(Val(:LobattoIIIC)))
 """
 function TableauLobattoIIIC(::Type{T}, s) where {T}
-    Tableau{T}(:LobattoIIIC, 2s-2, lobatto_c_coefficients(s),
-        lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^(s+1))
+    abc = _at_working_precision() do
+        (lobatto_c_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIC, 2s-2, abc...; R∞ = (-1)^(s+1))
 end
 
 """
@@ -338,11 +350,13 @@ by the symplecticity condition and not by the formula for Lobatto III and thus t
 values are slightly different.
 """
 function TableauLobattoIIIC̄(::Type{T}, s) where {T}
-    a = lobatto_c_coefficients(s)
-    b = lobatto_legendre_weights(BigFloat, s)
-    ā = symplectic_conjugate_coefficients(a, b)
-    Tableau{T}(
-        :LobattoIIIC̄, 2s-2, ā, b, lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^(s+1))
+    abc = _at_working_precision() do
+        a = lobatto_c_coefficients(s)
+        b = lobatto_legendre_weights(BigFloat, s)
+        ā = symplectic_conjugate_coefficients(a, b)
+        (ā, b, lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIC̄, 2s-2, abc...; R∞ = (-1)^(s+1))
 end
 
 function reference(::Val{:LobattoIIID})
@@ -373,9 +387,11 @@ The constructor takes the number of stages `s` and optionally the element type `
 $(reference(Val(:LobattoIIID)))
 """
 function TableauLobattoIIID(::Type{T}, s) where {T}
-    Tableau{T}(:LobattoIIID, 2s-2, lobatto_d_coefficients(s),
-        lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        (lobatto_d_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIID, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 """
@@ -393,10 +409,13 @@ coefficients are computed by the symplecticity condition and not by the formula 
 and thus the numerical values are slightly different.
 """
 function TableauLobattoIIID̄(::Type{T}, s) where {T}
-    a = lobatto_d_coefficients(s)
-    b = lobatto_legendre_weights(BigFloat, s)
-    ā = symplectic_conjugate_coefficients(a, b)
-    Tableau{T}(:LobattoIIID̄, 2s-2, ā, b, lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        a = lobatto_d_coefficients(s)
+        b = lobatto_legendre_weights(BigFloat, s)
+        ā = symplectic_conjugate_coefficients(a, b)
+        (ā, b, lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIID̄, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 function reference(::Val{:LobattoIIIE})
@@ -428,9 +447,11 @@ The constructor takes the number of stages `s` and optionally the element type `
 $(reference(Val(:LobattoIIIE)))
 """
 function TableauLobattoIIIE(::Type{T}, s) where {T}
-    Tableau{T}(:LobattoIIIE, 2s-2, lobatto_e_coefficients(s),
-        lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        (lobatto_e_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIE, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 """
@@ -448,10 +469,13 @@ coefficients are computed by the symplecticity condition and not by the formula 
 and thus the numerical values are slightly different.
 """
 function TableauLobattoIIIĒ(::Type{T}, s) where {T}
-    a = lobatto_e_coefficients(s)
-    b = lobatto_legendre_weights(BigFloat, s)
-    ā = symplectic_conjugate_coefficients(a, b)
-    Tableau{T}(:LobattoIIIĒ, 2s-2, ā, b, lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        a = lobatto_e_coefficients(s)
+        b = lobatto_legendre_weights(BigFloat, s)
+        ā = symplectic_conjugate_coefficients(a, b)
+        (ā, b, lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIĒ, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 reference(::Val{:LobattoIIIF}) = """
@@ -478,9 +502,11 @@ because the Lobatto weights satisfy the simplifying assumption B(2s - 2) and not
 $(reference(Val(:LobattoIIIF)))
 """
 function TableauLobattoIIIF(::Type{T}, s) where {T}
-    Tableau{T}(
-        :LobattoIIIF, 2s-2, lobatto_f_coefficients(s), lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        (lobatto_f_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIF, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 """
@@ -501,10 +527,13 @@ because the Lobatto weights satisfy the simplifying assumption B(2s - 2) and not
 $(reference(Val(:LobattoIIIF)))
 """
 function TableauLobattoIIIF̄(::Type{T}, s) where {T}
-    a = lobatto_f_coefficients(s)
-    b = lobatto_legendre_weights(BigFloat, s)
-    ā = symplectic_conjugate_coefficients(a, b)
-    Tableau{T}(:LobattoIIIF̄, 2s-2, ā, b, lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        a = lobatto_f_coefficients(s)
+        b = lobatto_legendre_weights(BigFloat, s)
+        ā = symplectic_conjugate_coefficients(a, b)
+        (ā, b, lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIF̄, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 @doc raw"""
@@ -525,9 +554,11 @@ for all $1 \le i,j \le s$.
 The classical order and the linear order of the Lobatto IIIG tableau are both 2s - 2.
 """
 function TableauLobattoIIIG(::Type{T}, s) where {T}
-    Tableau{T}(
-        :LobattoIIIG, 2s-2, lobatto_g_coefficients(s), lobatto_legendre_weights(BigFloat, s),
-        lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        (lobatto_g_coefficients(s), lobatto_legendre_weights(BigFloat, s),
+            lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIG, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 """
@@ -547,10 +578,13 @@ and thus the numerical values are slightly different.
 The classical order and the linear order of the Lobatto IIIḠ tableau are both 2s - 2.
 """
 function TableauLobattoIIIḠ(::Type{T}, s) where {T}
-    a = lobatto_g_coefficients(s)
-    b = lobatto_legendre_weights(BigFloat, s)
-    ā = symplectic_conjugate_coefficients(a, b)
-    Tableau{T}(:LobattoIIIḠ, 2s-2, ā, b, lobatto_legendre_nodes(BigFloat, s); R∞ = (-1)^s)
+    abc = _at_working_precision() do
+        a = lobatto_g_coefficients(s)
+        b = lobatto_legendre_weights(BigFloat, s)
+        ā = symplectic_conjugate_coefficients(a, b)
+        (ā, b, lobatto_legendre_nodes(BigFloat, s))
+    end
+    Tableau{T}(:LobattoIIIḠ, 2s-2, abc...; R∞ = (-1)^s)
 end
 
 TableauLobattoIII(s) = TableauLobattoIII(Float64, s)

@@ -24,6 +24,7 @@ if "core" in GROUPS
 end
 
 if "slow" in GROUPS
+    @safetestset "BigFloat partitioned tableaus at s = 6" include("tableaus/prk_bigfloat.jl")
 end
 
 if "registry" in GROUPS
