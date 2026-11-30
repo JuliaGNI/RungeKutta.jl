@@ -183,7 +183,7 @@ function TableauLobattoIII(::Type{T}, s) where {T}
         (lobatto_c̄_coefficients(s), lobatto_legendre_weights(BigFloat, s),
             lobatto_legendre_nodes(BigFloat, s))
     end
-    Tableau{T}(:LobattoIII, 2s-2, abc...; R∞ = (-1)^(s+1))
+    Tableau{T}(:LobattoIII, 2s-2, abc...; R∞ = Inf)
 end
 
 function reference(::Val{:LobattoIIIA})
@@ -334,7 +334,7 @@ function TableauLobattoIIIC(::Type{T}, s) where {T}
         (lobatto_c_coefficients(s), lobatto_legendre_weights(BigFloat, s),
             lobatto_legendre_nodes(BigFloat, s))
     end
-    Tableau{T}(:LobattoIIIC, 2s-2, abc...; R∞ = (-1)^(s+1))
+    Tableau{T}(:LobattoIIIC, 2s-2, abc...; R∞ = 0)
 end
 
 """
@@ -358,7 +358,7 @@ function TableauLobattoIIIC̄(::Type{T}, s) where {T}
         ā = symplectic_conjugate_coefficients(a, b)
         (ā, b, lobatto_legendre_nodes(BigFloat, s))
     end
-    Tableau{T}(:LobattoIIIC̄, 2s-2, abc...; R∞ = (-1)^(s+1))
+    Tableau{T}(:LobattoIIIC̄, 2s-2, abc...; R∞ = Inf)
 end
 
 function reference(::Val{:LobattoIIID})

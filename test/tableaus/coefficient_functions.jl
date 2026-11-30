@@ -84,7 +84,7 @@ const TABLEAU_OF = (
 # length with a positive first entry, evaluated at 256 bits.
 @testset "$(rpad("Coefficient functions: BigFloat values at the caller's precision",80))" begin
     @test precision(BigFloat) == 256
-    bound(y) = big(2.0)^-200 * max(1, maximum(abs, y))
+    entry_bound(y) = big(2.0)^-200 * max(1, maximum(abs, y))
     for (f, name) in TABLEAU_OF, s in 2:6
 
         x = f(BigFloat, s)
@@ -92,7 +92,7 @@ const TABLEAU_OF = (
         @test eltype(x) == BigFloat
         @test precision(first(x)) == 256
         @test length(y) == s^2
-        @test maximum(abs, rowmajor(x) .- y) <= bound(y)
+        @test maximum(abs, rowmajor(x) .- y) <= entry_bound(y)
     end
     r5 = sqrt(big(5))
     NULLVECTOR = Dict(2 => BigFloat[1, -1], 3 => BigFloat[1, -2, 1],
@@ -102,7 +102,7 @@ const TABLEAU_OF = (
         y = normalize(d)
         @test x isa Vector{BigFloat}
         @test precision(first(x)) == 256
-        @test maximum(abs, x .- y) <= bound(y)
+        @test maximum(abs, x .- y) <= entry_bound(y)
     end
 end
 

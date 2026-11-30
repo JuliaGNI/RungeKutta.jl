@@ -17,7 +17,9 @@ Fields:
  * `a`: coefficients $a_{ij}$ with $ 1 \le i,j \le s$
  * `b`: weights $b_{i}$  with $ 1 \le i \le s$
  * `c`: nodes $c_{i}$  with $ 1 \le i \le s$
- * `R∞`: stability function at infinity
+ * `R∞`: the value $R(\infty)$ of the stability function $R(z)$ of the tableau, `Inf` where
+   $R$ is unbounded, and `missing` where no value is stored; [`stability_at_infinity`](@ref)
+   computes $R(\infty)$ from the coefficients
 
 Constructors:
 ```julia
@@ -105,14 +107,16 @@ function Base.:(==)(tab1::Tableau, tab2::Tableau)
      && tab1.â == tab2.â
      && tab1.b̂ == tab2.b̂
      && tab1.ĉ == tab2.ĉ
-     && ((ismissing(tab1.R∞) && ismissing(tab2.R∞)) || (tab1.R∞ == tab2.R∞)))
+     && coalesce(tab1.R∞ == tab2.R∞, ismissing(tab1.R∞) && ismissing(tab2.R∞)))
 end
 
 function Base.isapprox(tab1::Tableau, tab2::Tableau; kwargs...)
     (
         tab1.o == tab2.o
         && tab1.s == tab2.s
-        && ((ismissing(tab1.R∞) && ismissing(tab2.R∞)) || (tab1.R∞ == tab2.R∞))
+        &&
+        coalesce(isapprox(tab1.R∞, tab2.R∞; kwargs...),
+            ismissing(tab1.R∞) && ismissing(tab2.R∞))
         && isapprox(tab1.a, tab2.a; kwargs...)
         && isapprox(tab1.b, tab2.b; kwargs...)
         && isapprox(tab1.c, tab2.c; kwargs...))

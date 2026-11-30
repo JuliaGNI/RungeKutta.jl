@@ -113,6 +113,26 @@ function closed_rinf((f, s)::Case)
     error("no closed form of R(∞) for $(label(f, s))")
 end
 
+# The stored `R∞` of a pair: the scalar r with M(∞) = r I, where M(ν) is the amplification matrix
+# of the harmonic oscillator, as a `Rational{BigInt}` with `1//0` where M(ν) is unbounded.
+function closed_pair_rinf((f, s)::Case)
+    f in (PartitionedTableauGauss, TableauLobattoIIIDIIID̄, TableauLobattoIIIEIIIĒ,
+        TableauLobattoIIIFIIIF̄, TableauLobattoIIIF̄IIIF, TableauLobattoIIIGIIIḠ) &&
+        return big(-1)^s // 1
+    f in (TableauLobattoIIIAIIIB, TableauLobattoIIIBIIIA, TableauLobattoIIIAIIIĀ,
+        TableauLobattoIIIBIIIB̄, TableauLobattoIIICIIIC̄, TableauLobattoIIIC̄IIIC) &&
+        return 1 // big(0)
+    error("no closed form of the stored R∞ for $(label(f, s))")
+end
+
+# The bound of a finite nonzero R(∞) computed or stored in a floating-point type: in Float64,
+# 32 eps; the measured maximum of the computed value is 10.5 eps, at Lobatto IIIE(6) and IIIĒ(6),
+# from the Float64 arithmetic: the same coefficients evaluated in BigFloat give 0.53 eps. In
+# BigFloat, 1e-60 absolute; the measured maximum is 1.8e-76, at Lobatto IIIE(6) and IIIĒ(6);
+# 0.23 separates the two closest different closed forms, -1/2 and 1 - √3.
+bound(::Type{Float64}) = 32 * eps(Float64)
+bound(::Type{BigFloat}) = big"1e-60"
+
 # The linear order, the order of the stability function as an approximation of exp, in closed
 # form; for a function of `TableauList`, its stated order.
 function closed_linear_order((f, s)::Case)

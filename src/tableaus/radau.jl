@@ -100,7 +100,7 @@ function TableauRadauIB(::Type{T}, s) where {T}
         ((a .+ ā) ./ 2, b, radau_legendre_nodes(BigFloat, s, Val(:left)))
     end
 
-    Tableau{T}(:RadauIB, 2s-1, abc...; R∞ = 0)
+    Tableau{T}(:RadauIB, 2s-1, abc...; R∞ = (-1)^s)
 end
 
 TableauRadauIB(s) = TableauRadauIB(Float64, s)
@@ -186,7 +186,7 @@ function TableauRadauIIB(::Type{T}, s) where {T}
         ((a .+ ā) ./ 2, b, radau_legendre_nodes(BigFloat, s, Val(:right)))
     end
 
-    Tableau{T}(:RadauIIB, 2s-1, abc...; R∞ = 0)
+    Tableau{T}(:RadauIIB, 2s-1, abc...; R∞ = (-1)^s)
 end
 
 TableauRadauIIB(s) = TableauRadauIIB(Float64, s)

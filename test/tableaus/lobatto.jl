@@ -137,7 +137,7 @@ _test_lobatto_precision()
                      [1/2 1/2]]
 
         Tableau{T}(:LobattoIIIC2, 2, a, lobatto_legendre_weights(BigFloat, 2),
-            lobatto_legendre_nodes(BigFloat, 2); R∞ = -1)
+            lobatto_legendre_nodes(BigFloat, 2); R∞ = 0)
     end
 
     function _getTableauLobattoIIIC3(T = Float64)
@@ -146,7 +146,7 @@ _test_lobatto_precision()
                      [1/6 2/3 1/6]]
 
         Tableau{T}(:LobattoIIIC3, 4, a, lobatto_legendre_weights(BigFloat, 3),
-            lobatto_legendre_nodes(BigFloat, 3); R∞ = +1)
+            lobatto_legendre_nodes(BigFloat, 3); R∞ = 0)
     end
 
     function _getTableauLobattoIIIC4(T = Float64)
@@ -156,7 +156,7 @@ _test_lobatto_precision()
                      [1/12 5/12 5/12 1/12]]
 
         Tableau{T}(:LobattoIIIC4, 6, a, lobatto_legendre_weights(BigFloat, 4),
-            lobatto_legendre_nodes(BigFloat, 4); R∞ = -1)
+            lobatto_legendre_nodes(BigFloat, 4); R∞ = 0)
     end
 
     function _getTableauLobattoIIIC5(T = Float64)
@@ -167,7 +167,7 @@ _test_lobatto_precision()
                      [1/20 49/180 16/45 49/180 1/20]]
 
         Tableau{T}(:LobattoIIIC5, 8, a, lobatto_legendre_weights(BigFloat, 5),
-            lobatto_legendre_nodes(BigFloat, 5); R∞ = +1)
+            lobatto_legendre_nodes(BigFloat, 5); R∞ = 0)
     end
 
     function _getTableauLobattoIIIC̄2(T = Float64)
@@ -175,7 +175,7 @@ _test_lobatto_precision()
                      [1 0]]
 
         Tableau{T}(:LobattoIIIC̄2, 2, a, lobatto_legendre_weights(BigFloat, 2),
-            lobatto_legendre_nodes(BigFloat, 2); R∞ = -1)
+            lobatto_legendre_nodes(BigFloat, 2); R∞ = Inf)
     end
 
     function _getTableauLobattoIIIC̄3(T = Float64)
@@ -184,7 +184,7 @@ _test_lobatto_precision()
                      [0 1 0]]
 
         Tableau{T}(:LobattoIIIC̄3, 4, a, lobatto_legendre_weights(BigFloat, 3),
-            lobatto_legendre_nodes(BigFloat, 3); R∞ = +1)
+            lobatto_legendre_nodes(BigFloat, 3); R∞ = Inf)
     end
 
     function _getTableauLobattoIIIC̄4(T = Float64)
@@ -194,7 +194,7 @@ _test_lobatto_precision()
                      [1/6 (5-√5)/12 (5+√5)/12 0]]
 
         Tableau{T}(:LobattoIIIC̄4, 6, a, lobatto_legendre_weights(BigFloat, 4),
-            lobatto_legendre_nodes(BigFloat, 4); R∞ = -1)
+            lobatto_legendre_nodes(BigFloat, 4); R∞ = Inf)
     end
 
     function _getTableauLobattoIIIC̄5(T = Float64)
@@ -205,7 +205,7 @@ _test_lobatto_precision()
                      [0 7/18 2/9 7/18 0]]
 
         Tableau{T}(:LobattoIIIC̄5, 8, a, lobatto_legendre_weights(BigFloat, 5),
-            lobatto_legendre_nodes(BigFloat, 5); R∞ = +1)
+            lobatto_legendre_nodes(BigFloat, 5); R∞ = Inf)
     end
 
     function _getTableauLobattoIIID2(T = Float64)
@@ -284,15 +284,18 @@ _test_lobatto_precision()
     end
 
     function _getTableauLobattoIIIG2(T = Float64)
-        SymplecticTableau(_getTableauLobattoIIIF2(BigFloat); name = :LobattoIIIG2, T = T)
+        SymplecticTableau(
+            _getTableauLobattoIIIF2(BigFloat); name = :LobattoIIIG2, T = T, R∞ = (-1)^2)
     end
 
     function _getTableauLobattoIIIG3(T = Float64)
-        SymplecticTableau(_getTableauLobattoIIIF3(BigFloat); name = :LobattoIIIG3, T = T)
+        SymplecticTableau(
+            _getTableauLobattoIIIF3(BigFloat); name = :LobattoIIIG3, T = T, R∞ = (-1)^3)
     end
 
     function _getTableauLobattoIIIG4(T = Float64)
-        SymplecticTableau(_getTableauLobattoIIIF4(BigFloat); name = :LobattoIIIG4, T = T)
+        SymplecticTableau(
+            _getTableauLobattoIIIF4(BigFloat); name = :LobattoIIIG4, T = T, R∞ = (-1)^4)
     end
 
     @test_throws ErrorException TableauLobattoIII(1)

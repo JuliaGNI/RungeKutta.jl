@@ -18,7 +18,12 @@ Fields:
  * `s`: number of stages
  * `q`: Tableau for `q`
  * `p`: Tableau for `p`
- * `R∞`: stability function at infinity
+ * `R∞`: the scalar $r$ with $M(\infty) = r I$, where $M(\nu)$ is the amplification matrix of the
+   pair on the variables $(\omega q, p)$ of the harmonic oscillator $\dot{q} = p$,
+   $\dot{p} = -\omega^2 q$, with $\nu = h \omega$;
+   `Inf` where $M(\nu)$ is unbounded, and `missing` where $M(\infty)$ is not a multiple of $I$ or
+   no value is stored. `PartitionedTableau(name, q)` stores `q.R∞`; a pair of two tableaus
+   stores the keyword `R∞`, and `missing` without it.
 
 The actual tableaus are stored in `q` and `p`:
  * `a`: coefficients $a_{ij}$ with $ 1 \le i,j \le s$
@@ -44,9 +49,6 @@ struct PartitionedTableau{T, S, RT <: Union{Real, Missing}, RTq, RTp, L} <:
 
     function PartitionedTableau{T}(name, o, q, p; R∞ = missing) where {T}
         @assert q.s == p.s
-        if ismissing(R∞) && !ismissing(q.R∞) && !ismissing(p.R∞) && q.R∞ == p.R∞
-            R∞ = q.R∞
-        end
         new{T, q.s, typeof(R∞), typeof(q.R∞), typeof(p.R∞), q.s * q.s}(
             name, o, q.s, q, p, R∞)
     end
@@ -75,14 +77,16 @@ function Base.:(==)(tab1::PartitionedTableau, tab2::PartitionedTableau)
         && tab1.s == tab2.s
         && tab1.q == tab2.q
         && tab1.p == tab2.p
-        && ((ismissing(tab1.R∞) && ismissing(tab2.R∞)) || (tab1.R∞ == tab2.R∞)))
+        && coalesce(tab1.R∞ == tab2.R∞, ismissing(tab1.R∞) && ismissing(tab2.R∞)))
 end
 
 function Base.isapprox(tab1::PartitionedTableau, tab2::PartitionedTableau; kwargs...)
     (
         tab1.o == tab2.o
         && tab1.s == tab2.s
-        && ((ismissing(tab1.R∞) && ismissing(tab2.R∞)) || (tab1.R∞ == tab2.R∞))
+        &&
+        coalesce(isapprox(tab1.R∞, tab2.R∞; kwargs...),
+            ismissing(tab1.R∞) && ismissing(tab2.R∞))
         && isapprox(tab1.q, tab2.q; kwargs...)
         && isapprox(tab1.p, tab2.p; kwargs...))
 end

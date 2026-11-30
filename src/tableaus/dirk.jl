@@ -27,7 +27,7 @@ function TableauCrankNicolson(::Type{T} = Float64) where {T}
     c = @big [0, 1]
     o = 2
 
-    Tableau{T}(:CrankNicolson, o, a, b, c)
+    Tableau{T}(:CrankNicolson, o, a, b, c; R∞ = -1)
 end
 
 reference(::Val{:KraaijevangerSpijker}) = """
@@ -56,7 +56,7 @@ function TableauKraaijevangerSpijker(::Type{T} = Float64) where {T}
     c = @big [1/2, 3/2]
     o = 1
 
-    Tableau{T}(:KraaijevangerSpijker, o, a, b, c)
+    Tableau{T}(:KraaijevangerSpijker, o, a, b, c; R∞ = 1//2)
 end
 
 reference(::Val{:QinZhang}) = """
@@ -84,7 +84,7 @@ function TableauQinZhang(::Type{T} = Float64) where {T}
     c = @big [1/4, 3/4]
     o = 2
 
-    Tableau{T}(:QinZhang, o, a, b, c)
+    Tableau{T}(:QinZhang, o, a, b, c; R∞ = 1)
 end
 
 function reference(::Val{:Crouzeix})
@@ -114,6 +114,8 @@ function TableauCrouzeix(::Type{T} = Float64) where {T}
     b = @big [1/2, 1/2]
     c = @big [1/2+fac, 1/2-fac]
     o = 3
+    # `Tableau` stores a real `R∞`: an element type that is not `Real` keeps the `BigFloat`.
+    R∞ = @big 1 - √3
 
-    Tableau{T}(:Crouzeix, o, a, b, c)
+    Tableau{T}(:Crouzeix, o, a, b, c; R∞ = T <: Real ? T(R∞) : R∞)
 end

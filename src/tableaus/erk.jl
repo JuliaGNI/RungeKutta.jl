@@ -61,7 +61,7 @@ function TableauExplicitMidpoint(::Type{T} = Float64) where {T}
     c = @big [0, 1//2]
     o = 2
 
-    Tableau{T}(:ExplicitMidpoint, o, a, b, c)
+    Tableau{T}(:ExplicitMidpoint, o, a, b, c; R∞ = Inf)
 end
 
 function reference(::Val{:Heun2})
@@ -92,7 +92,7 @@ function TableauHeun2(::Type{T} = Float64) where {T}
     c = @big [0, 1]
     o = 2
 
-    Tableau{T}(:Heun2, o, a, b, c)
+    Tableau{T}(:Heun2, o, a, b, c; R∞ = Inf)
 end
 
 """
@@ -135,7 +135,7 @@ function TableauHeun3(::Type{T} = Float64) where {T}
     c = @big [0, 1//3, 2//3]
     o = 3
 
-    Tableau{T}(:Heun3, o, a, b, c)
+    Tableau{T}(:Heun3, o, a, b, c; R∞ = Inf)
 end
 
 reference(::Val{:Ralston2}) = """
@@ -165,7 +165,7 @@ function TableauRalston2(::Type{T} = Float64) where {T}
     c = @big [0, 2//3]
     o = 2
 
-    Tableau{T}(:Ralston2, o, a, b, c)
+    Tableau{T}(:Ralston2, o, a, b, c; R∞ = Inf)
 end
 
 reference(::Val{:Ralston3}) = """
@@ -196,7 +196,7 @@ function TableauRalston3(::Type{T} = Float64) where {T}
     c = @big [0, 1//2, 3//4]
     o = 3
 
-    Tableau{T}(:Ralston3, o, a, b, c)
+    Tableau{T}(:Ralston3, o, a, b, c; R∞ = Inf)
 end
 
 reference(::Val{:Runge}) = """
@@ -226,7 +226,7 @@ function TableauRunge(::Type{T} = Float64) where {T}
     c = @big [0, 1//2]
     o = 2
 
-    Tableau{T}(:Runge, o, a, b, c)
+    Tableau{T}(:Runge, o, a, b, c; R∞ = Inf)
 end
 
 "Alias for [`TableauRunge`](@ref)"
@@ -271,7 +271,7 @@ function TableauKutta(::Type{T} = Float64) where {T}
     c = @big [0, 1//2, 1]
     o = 3
 
-    Tableau{T}(:Kutta, o, a, b, c)
+    Tableau{T}(:Kutta, o, a, b, c; R∞ = Inf)
 end
 
 "Alias for [`TableauKutta`](@ref)"
@@ -314,7 +314,7 @@ function TableauRK31(::Type{T} = Float64) where {T}
     c = @big [0, 2//3, 2//3]
     o = 3
 
-    Tableau{T}(:RK31, o, a, b, c)
+    Tableau{T}(:RK31, o, a, b, c; R∞ = Inf)
 end
 
 reference(::Val{:RK416}) = """
@@ -345,7 +345,7 @@ function TableauRK416(::Type{T} = Float64) where {T}
     c = @big [0, 1//2, 1//2, 1]
     o = 4
 
-    Tableau{T}(:RK416, o, a, b, c)
+    Tableau{T}(:RK416, o, a, b, c; R∞ = Inf)
 end
 
 """
@@ -389,7 +389,7 @@ function TableauRK42(::Type{T} = Float64) where {T}
     c = @big [0, 1//4, 1//2, 1]
     o = 4
 
-    Tableau{T}(:RK42, o, a, b, c)
+    Tableau{T}(:RK42, o, a, b, c; R∞ = Inf)
 end
 
 reference(::Val{:RK438}) = """
@@ -420,7 +420,7 @@ function TableauRK438(::Type{T} = Float64) where {T}
     c = @big [0, 1//3, 2//3, 1]
     o = 4
 
-    Tableau{T}(:RK438, o, a, b, c)
+    Tableau{T}(:RK438, o, a, b, c; R∞ = Inf)
 end
 
 reference(::Val{:RK5}) = """
@@ -452,7 +452,7 @@ function TableauRK5(::Type{T} = Float64) where {T}
     c = @big [0, 1//4, 1//4, 1//2, 3//4, 1]
     o = 5
 
-    Tableau{T}(:RK5, o, a, b, c)
+    Tableau{T}(:RK5, o, a, b, c; R∞ = Inf)
 end
 
 reference(::Val{:SSPRK2}) = """
@@ -479,7 +479,7 @@ $(reference(Val(:SSPRK2)))
 """
 function TableauSSPRK2(args...)
     tab = TableauHeun2(args...)
-    Tableau(:SSPRK2, tab.o, tab.a, tab.b, tab.c)
+    Tableau(:SSPRK2, tab.o, tab.a, tab.b, tab.c; R∞ = tab.R∞)
 end
 
 reference(::Val{:SSPRK3}) = """
@@ -510,5 +510,5 @@ function TableauSSPRK3(::Type{T} = Float64) where {T}
     c = @big [0, 1, 1//2]
     o = 3
 
-    Tableau{T}(:SSPRK3, o, a, b, c)
+    Tableau{T}(:SSPRK3, o, a, b, c; R∞ = Inf)
 end

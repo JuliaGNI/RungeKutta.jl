@@ -31,7 +31,7 @@ This [`PartitionedTableau`](@ref) uses [`TableauLobattoIIIA`](@ref) for `a` and 
 """
 function TableauLobattoIIIAIIIB(::Type{T}, s::Int) where {T}
     PartitionedTableau(Symbol("LobattoIIIAIIIB", s), TableauLobattoIIIA(T, s),
-        TableauLobattoIIIB(T, s); R∞ = (-1)^(s+1))
+        TableauLobattoIIIB(T, s); R∞ = Inf)
 end
 
 """
@@ -48,7 +48,7 @@ This [`PartitionedTableau`](@ref) uses [`TableauLobattoIIIB`](@ref) for `a` and 
 """
 function TableauLobattoIIIBIIIA(::Type{T}, s::Int) where {T}
     PartitionedTableau(Symbol("LobattoIIIBIIIA", s), TableauLobattoIIIB(T, s),
-        TableauLobattoIIIA(T, s); R∞ = (-1)^(s+1))
+        TableauLobattoIIIA(T, s); R∞ = Inf)
 end
 
 """
@@ -65,7 +65,7 @@ This [`PartitionedTableau`](@ref) uses [`TableauLobattoIIIA`](@ref) for `a` and 
 """
 function TableauLobattoIIIAIIIĀ(::Type{T}, s::Int) where {T}
     PartitionedTableau(Symbol("LobattoIIIAIIIĀ", s), TableauLobattoIIIA(T, s),
-        TableauLobattoIIIĀ(T, s); R∞ = (-1)^(s+1))
+        TableauLobattoIIIĀ(T, s); R∞ = Inf)
 end
 
 """
@@ -82,7 +82,7 @@ This [`PartitionedTableau`](@ref) uses [`TableauLobattoIIIB`](@ref) for `a` and 
 """
 function TableauLobattoIIIBIIIB̄(::Type{T}, s::Int) where {T}
     PartitionedTableau(Symbol("LobattoIIIBIIIB̄", s), TableauLobattoIIIB(T, s),
-        TableauLobattoIIIB̄(T, s); R∞ = (-1)^(s+1))
+        TableauLobattoIIIB̄(T, s); R∞ = Inf)
 end
 
 """
@@ -99,7 +99,7 @@ This [`PartitionedTableau`](@ref) uses [`TableauLobattoIIIC`](@ref) for `a` and 
 """
 function TableauLobattoIIICIIIC̄(::Type{T}, s::Int) where {T}
     PartitionedTableau(Symbol("LobattoIIICIIIC̄", s), TableauLobattoIIIC(T, s),
-        TableauLobattoIIIC̄(T, s); R∞ = (-1)^(s+1))
+        TableauLobattoIIIC̄(T, s); R∞ = Inf)
 end
 
 """
@@ -116,7 +116,7 @@ This [`PartitionedTableau`](@ref) uses [`TableauLobattoIIIC̄`](@ref) for `a` an
 """
 function TableauLobattoIIIC̄IIIC(::Type{T}, s::Int) where {T}
     PartitionedTableau(Symbol("LobattoIIIC̄IIIC", s), TableauLobattoIIIC̄(T, s),
-        TableauLobattoIIIC(T, s); R∞ = (-1)^(s+1))
+        TableauLobattoIIIC(T, s); R∞ = Inf)
 end
 
 """

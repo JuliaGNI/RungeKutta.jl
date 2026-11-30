@@ -149,3 +149,26 @@ import QuadratureRules
     @test first(split(repr("text/markdown", underscored), '\n')) ==
           "Runge-Kutta Tableau my_tab_name with 2 stages and order 4:"
 end
+
+@testset "$(rpad("Tableau: comparisons with a stored R∞",80))" begin
+    gauss = TableauGauss(2)
+    stored(r) = Tableau(:x, gauss.o, gauss.a, gauss.b, gauss.c; R∞ = r)
+    none = Tableau(:x, gauss.o, gauss.a, gauss.b, gauss.c)
+
+    # a stored R∞ against none compares unequal, and each comparison returns a Bool
+    @test (stored(1) == none) === false
+    @test isequal(stored(1), none) === false
+    @test isapprox(stored(1), none) === false
+    @test isapprox(none, stored(1)) === false
+
+    @test stored(Inf) == stored(Inf)
+    @test isequal(stored(Inf), stored(Inf))
+    @test stored(1) != stored(-1)
+    @test !isapprox(stored(Inf), stored(1.0))
+
+    # `isapprox` compares R∞ with the tolerance it is given
+    @test stored(1.0) != stored(1.0 + 1e-10)
+    @test isapprox(stored(1.0), stored(1.0 + 1e-10))
+    @test !isapprox(stored(1.0), stored(1.0 + 1e-10); rtol = 1e-12)
+    @test isapprox(TableauCrouzeix(Float32), TableauCrouzeix(Float64); rtol = 1e-5)
+end

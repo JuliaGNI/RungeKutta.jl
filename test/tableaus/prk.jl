@@ -8,7 +8,7 @@ include("../helpers/bigfloat_tableaus.jl")
 @testset "$(rpad("Partitioned Tableaus",80))" begin
     @test typeof(PartitionedTableau(:PRK4, TableauRK4(), TableauRK4())) <:
           PartitionedTableau
-    @test PartitionedTableau(:PRK4, TableauRK4(), TableauRK4()) ==
+    @test PartitionedTableau(:PRK4, TableauRK4(), TableauRK4(); R∞ = TableauRK4().R∞) ==
           PartitionedTableau(:PRK4, TableauRK4())
 
     @test typeof(PartitionedTableauGauss(1)) <: PartitionedTableau
@@ -124,14 +124,14 @@ include("../helpers/bigfloat_tableaus.jl")
     @test !issymmetric(TableauLobattoIIIC̄IIIC(2))
     @test !issymmetric(TableauLobattoIIIC̄IIIC(3))
 
-    @test TableauLobattoIIIAIIIB(2).R∞ == -1
-    @test TableauLobattoIIIAIIIB(3).R∞ == +1
-    @test TableauLobattoIIIBIIIA(2).R∞ == -1
-    @test TableauLobattoIIIBIIIA(3).R∞ == +1
-    @test TableauLobattoIIICIIIC̄(2).R∞ == -1
-    @test TableauLobattoIIICIIIC̄(3).R∞ == +1
-    @test TableauLobattoIIIC̄IIIC(2).R∞ == -1
-    @test TableauLobattoIIIC̄IIIC(3).R∞ == +1
+    @test TableauLobattoIIIAIIIB(2).R∞ == Inf
+    @test TableauLobattoIIIAIIIB(3).R∞ == Inf
+    @test TableauLobattoIIIBIIIA(2).R∞ == Inf
+    @test TableauLobattoIIIBIIIA(3).R∞ == Inf
+    @test TableauLobattoIIICIIIC̄(2).R∞ == Inf
+    @test TableauLobattoIIICIIIC̄(3).R∞ == Inf
+    @test TableauLobattoIIIC̄IIIC(2).R∞ == Inf
+    @test TableauLobattoIIIC̄IIIC(3).R∞ == Inf
 
     @test isexplicit(TableauLobattoIIIAIIIB(2))
     @test !isexplicit(TableauLobattoIIIAIIIB(3))
