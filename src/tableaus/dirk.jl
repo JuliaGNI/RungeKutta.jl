@@ -114,6 +114,8 @@ function TableauCrouzeix(::Type{T} = Float64) where {T}
     b = @big [1/2, 1/2]
     c = @big [1/2+fac, 1/2-fac]
     o = 3
+    # `Tableau` stores a real `R∞`: an element type that is not `Real` keeps the `BigFloat`.
+    R∞ = @big 1 - √3
 
-    Tableau{T}(:Crouzeix, o, a, b, c; R∞ = T(@big 1 - √3))
+    Tableau{T}(:Crouzeix, o, a, b, c; R∞ = T <: Real ? T(R∞) : R∞)
 end

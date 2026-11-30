@@ -112,8 +112,11 @@ end
     end
 end
 
-# A closed form of R(∞) as a stored value: `1//0` is stored as `Inf`.
-stored(cf::Rational) = iszero(denominator(cf)) ? Inf : cf
+# A closed form of R(∞) as a stored value, in the type that the constructors store: `Inf` for
+# `1//0`, an `Int` for an integer, and a `Rational{Int}` otherwise.
+function stored(cf::Rational)
+    iszero(denominator(cf)) ? Inf : isinteger(cf) ? Int(cf) : Rational{Int}(cf)
+end
 
 @testset "$(rpad("Registry: stored R∞",80))" begin
     for c in SINGLES, T in row_types(c)
@@ -125,8 +128,20 @@ stored(cf::Rational) = iszero(denominator(cf)) ? Inf : cf
             @test R∞ isa T
             @test abs(R∞ - cf(T)) <= bound(T)
         else
-            @test !ismissing(R∞) && R∞ == stored(cf)
+            @test R∞ isa typeof(stored(cf))
+            @test isequal(R∞, stored(cf))
         end
+    end
+end
+
+@testset "$(rpad("Registry: stored R∞ of TableauCrouzeix in other element types",80))" begin
+    # A real element type stores 1 - √3 in that type; any other keeps the `BigFloat`. Each value
+    # comes from the `BigFloat` at 256 bits, so `bound(BigFloat)` bounds it in every type.
+    ref = 1 - sqrt(big(3))
+    for T in (Rational{BigInt}, ComplexF64, Complex{BigFloat})
+        R∞ = TableauCrouzeix(T).R∞
+        @test R∞ isa (T <: Real ? T : BigFloat)
+        @test abs(R∞ - ref) <= bound(BigFloat)
     end
 end
 
@@ -134,7 +149,8 @@ end
     for c in PAIRS, T in row_types(c)
 
         R∞ = build(c, T).R∞
-        @test !ismissing(R∞) && R∞ == stored(closed_pair_rinf(c))
+        @test R∞ isa typeof(stored(closed_pair_rinf(c)))
+        @test isequal(R∞, stored(closed_pair_rinf(c)))
     end
 end
 

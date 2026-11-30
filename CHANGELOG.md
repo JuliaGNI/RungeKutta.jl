@@ -24,8 +24,8 @@ change to the minor version may break compatibility.
   - the explicit tableaus of `TableauList` other than `TableauExplicitEuler`, which already
     stored `Inf`: `Inf`, where they stored `missing`;
   - `TableauCrankNicolson`, `TableauCrouzeix`, `TableauKraaijevangerSpijker` and
-    `TableauQinZhang`: `-1`, `1 - √3` in the element type of the tableau, `1//2` and `1`, where
-    they stored `missing`.
+    `TableauQinZhang`: `-1`, `1 - √3` in the element type of the tableau (a `BigFloat` where the
+    element type is not `Real`), `1//2` and `1`, where they stored `missing`.
 - **Two constructor rules for `R∞` change.** `PartitionedTableau{T}(name, o, q, p)` without the
   keyword `R∞` stores `missing`; it stored the common value where `q.R∞ == p.R∞`, a value that
   `M(∞)` of the pair need not have. `PartitionedTableau(name, q)` and `PartitionedTableau(q)` still
