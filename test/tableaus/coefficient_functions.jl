@@ -1,6 +1,9 @@
 using RungeKutta
 using Test
-using TOML
+using LinearAlgebra: normalize
+
+include("../helpers/registry.jl")
+include("../helpers/reference_coefficients.jl")
 
 import RungeKutta.Tableaus: gauss_coefficients, radau_1_coefficients, radau_2_coefficients,
                             lobatto_nullvector, lobatto_a_coefficients,
@@ -8,8 +11,6 @@ import RungeKutta.Tableaus: gauss_coefficients, radau_1_coefficients, radau_2_co
                             lobatto_c̄_coefficients, lobatto_d_coefficients,
                             lobatto_e_coefficients, lobatto_f_coefficients,
                             lobatto_g_coefficients
-
-const QQ = Rational{BigInt}
 
 # The coefficient functions of the Gauss, Radau and Lobatto tableaus. Each returns a matrix,
 # except `lobatto_nullvector`, which returns a vector.
@@ -62,7 +63,6 @@ end
 # The tableau whose constructor takes its coefficients `a` from each matrix function. The
 # constructor calls the function at 512 bits and rounds each entry once to 256 bits, and
 # `coefficients.toml` holds these 256-bit values.
-const REFERENCE = TOML.parsefile(joinpath(@__DIR__, "coefficients.toml"))
 const TABLEAU_OF = (
     gauss_coefficients => "TableauGauss", radau_1_coefficients => "TableauRadauIA",
     radau_2_coefficients => "TableauRadauIIA", lobatto_a_coefficients => "TableauLobattoIIIA",
@@ -75,25 +75,27 @@ const TABLEAU_OF = (
 # values. Over s = 2 … 10 a coefficient function at 256 bits agrees with the same computation at
 # 512 bits to 2^-220 relative to the largest entry or one, whichever is larger; 2^-200 bounds
 # that with a margin, and a value rounded to `Float64` on the way is off by about 2^-53.
-# `lobatto_nullvector` has no reference value: it is compared with its own computation at 512
-# bits, which shows only that no step loses the caller's precision.
+# `lobatto_nullvector` is compared with the closed forms of the null vector for s = 2 … 5, of unit
+# length with a positive first entry, evaluated at 256 bits.
 @testset "$(rpad("Coefficient functions: BigFloat values at the caller's precision",80))" begin
     @test precision(BigFloat) == 256
     bound(y) = big(2.0)^-200 * max(1, maximum(abs, y))
     for (f, name) in TABLEAU_OF, s in 2:6
 
         x = f(BigFloat, s)
-        y = BigFloat.(REFERENCE["$name($s)"]["BigFloat"]["a"]; precision = 256)
+        y = parse_coefficient.(BigFloat, REFERENCE["$name($s)"]["BigFloat"]["a"])
         @test eltype(x) == BigFloat
         @test precision(first(x)) == 256
         @test length(y) == s^2
-        @test maximum(abs, vec(permutedims(x)) .- y) <= bound(y)
+        @test maximum(abs, rowmajor(x) .- y) <= bound(y)
     end
-    for s in 2:6
+    r5 = sqrt(big(5))
+    NULLVECTOR = Dict(2 => BigFloat[1, -1], 3 => BigFloat[1, -2, 1],
+        4 => BigFloat[1, -r5, r5, -1], 5 => BigFloat[3, -7, 8, -7, 3])
+    for (s, d) in NULLVECTOR
         x = lobatto_nullvector(BigFloat, s)
-        y = setprecision(BigFloat, 512) do
-            lobatto_nullvector(BigFloat, s)
-        end
+        y = normalize(d)
+        @test x isa Vector{BigFloat}
         @test precision(first(x)) == 256
         @test maximum(abs, x .- y) <= bound(y)
     end
@@ -131,4 +133,23 @@ end
     # Integer weights and nodes give floating-point coefficients.
     @test solve_simplifying_assumption_c([0, 1]) == [0.0 0.0; 0.5 0.5]
     @test solve_simplifying_assumption_d([1, 1], [0, 1]) == [0.5 0.0; 0.5 0.0]
+    # An abstract element type gives a matrix of that type, empty or not, with the values of the
+    # concrete element type.
+    for x in (solve_simplifying_assumption_c(Any[]), solve_simplifying_assumption_d(Any[], Any[]))
+        @test x isa Matrix{Any}
+        @test size(x) == (0, 0)
+    end
+    b, c = [1 / 6, 2 / 3, 1 / 6], [0.0, 0.5, 1.0]
+    x = solve_simplifying_assumption_c(Vector{Any}(c))
+    @test x isa Matrix{Any}
+    @test x == solve_simplifying_assumption_c(c)
+    x = solve_simplifying_assumption_d(Vector{Any}(b), Vector{Any}(c))
+    @test x isa Matrix{Any}
+    @test x == solve_simplifying_assumption_d(b, c)
+end
+
+@testset "$(rpad("Lobatto null vector: an abstract element type",80))" begin
+    x = lobatto_nullvector(AbstractFloat, 3)
+    @test x isa Vector{AbstractFloat}
+    @test x == lobatto_nullvector(BigFloat, 3)
 end

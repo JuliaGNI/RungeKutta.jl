@@ -80,6 +80,12 @@ function solve_simplifying_assumption_b(c::AbstractVector{T}) where {T}
     M \ r
 end
 
+# The element type of the coefficients that the simplifying assumptions C and D give for nodes
+# and weights of type T: the type of x / k for an integer k, so that integer nodes give
+# floating-point coefficients. An abstract T is kept as it is, because `one` has no method for
+# some abstract types, such as `Any`.
+_quotient_type(::Type{T}) where {T} = isconcretetype(T) ? typeof(one(T) / 1) : T
+
 @doc raw"""
 Compute the coefficients by solving the simplifying assumption $C(s)$:
 ```math
@@ -90,10 +96,10 @@ function solve_simplifying_assumption_c(c::AbstractVector{T}) where {T}
     s = length(c)
     M = [c[j]^(k-1) for k in 1:s, j in 1:s]
 
-    # The coefficients have the type of c[i]^k / k: an integer c gives floating-point values.
-    # Each row is stored into a matrix of that type, so that the result type is inferred also
-    # where the type of the solve `M \ r` is not, as for a rational element type.
-    a = Matrix{typeof(one(T) / 1)}(undef, s, s)
+    # Each row is stored into a matrix of the element type `_quotient_type(T)`, so that the
+    # result type is inferred also where the type of the solve `M \ r` is not, as for a rational
+    # element type.
+    a = Matrix{_quotient_type(T)}(undef, s, s)
     for i in 1:s
         a[i, :] = M \ [c[i]^k / k for k in 1:s]
     end
@@ -112,9 +118,9 @@ function solve_simplifying_assumption_d(b::AbstractVector{T}, c::AbstractVector{
     s = length(c)
     M = [b[i] * c[i]^(k-1) for k in 1:s, i in 1:s]
 
-    # Each column is stored into a matrix of the type of b[j] / k, as in
+    # Each column is stored into a matrix of the element type `_quotient_type(T)`, as in
     # `solve_simplifying_assumption_c`.
-    a = Matrix{typeof(one(T) / 1)}(undef, s, s)
+    a = Matrix{_quotient_type(T)}(undef, s, s)
     for j in 1:s
         a[:, j] = M \ [b[j] / k * (1 - c[j]^k) for k in 1:s]
     end

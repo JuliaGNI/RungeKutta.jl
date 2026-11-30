@@ -23,8 +23,9 @@ function lobatto_nullvector(::Type{T}, s) where {T}
     l = Lagrange(q)
     v = [l'[x, j] for x in q, j in eachindex(l)]
     # The type of the Lagrange basis holds the number of nodes, which inference does not take
-    # from a vector, so the type of the null vector is not inferred; the assertion gives it.
-    T.(_nullvector(v'))::Vector{T}
+    # from a vector, so the type of the null vector is not inferred; the assertion gives it. The
+    # conversion gives the vector the element type T also where T is abstract.
+    Vector{T}(_nullvector(v'))::Vector{T}
 end
 
 lobatto_nullvector(s) = lobatto_nullvector(Float64, s)

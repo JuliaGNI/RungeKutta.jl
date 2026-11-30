@@ -139,8 +139,13 @@ change to the minor version may break compatibility.
   `Rational{BigInt}`. Their values do not change. The splat `vcat([…]...)` over the rows inferred
   `Vector{Any}` beside the matrix, and JET reported a `MethodError` of
   `symplectic_conjugate_coefficients` on that branch in the constructors of Lobatto IIIĀ and
-  IIIB̄ and Radau IB and IIB. With no stage, `gauss_coefficients(T, 0)` and the two solvers on
-  empty input return a `0×0` `Matrix{T}`, not an empty `Vector{Any}`.
+  IIIB̄ and Radau IB and IIB. With no stage, `gauss_coefficients(T, 0)`, also for SymPy's `Sym`,
+  returns a `0×0` `Matrix{T}`, and the two solvers on an empty vector of element type `T` return a
+  `0×0` `Matrix` of the type of their result, `Matrix{Any}` for `T = Any`; each returned an empty
+  `Vector{Any}`. An abstract element type `T` now gives a result of element type `T`, where the
+  splat gave the type of the entries: `lobatto_nullvector(AbstractFloat, s)` is a
+  `Vector{AbstractFloat}`, not a `Vector{BigFloat}`, and the solvers on a `Vector{Any}` return a
+  `Matrix{Any}` whose entries the splat no longer promotes to a common type.
 
 ## v0.6.8
 

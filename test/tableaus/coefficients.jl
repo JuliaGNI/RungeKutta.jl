@@ -1,8 +1,8 @@
 using RungeKutta
 using Test
-using TOML
 
 include("../helpers/registry.jl")
+include("../helpers/reference_coefficients.jl")
 
 # The reference values are 256-bit `BigFloat` strings, compared at 256 bits (K30).
 @test precision(BigFloat) == 256
@@ -11,15 +11,6 @@ include("../helpers/registry.jl")
 # `scripts/checksum_tableaus.jl` writes: rationals exactly, and the floating-point values within
 # 8 eps(T) times the larger of 1 and the largest absolute reference value of the tableau, with
 # 2^-255, the eps of 256 bits, as a fixed number for BigFloat.
-const REFERENCE = TOML.parsefile(joinpath(@__DIR__, "coefficients.toml"))
-
-parse_coefficient(::Type{Float64}, x) = parse(Float64, x)
-parse_coefficient(::Type{BigFloat}, x) = BigFloat(x; precision = 256)
-function parse_coefficient(::Type{QQ}, x)
-    n, d = split(x, "//")
-    return parse(BigInt, n) // parse(BigInt, d)
-end
-
 ulp(::Type{Float64}) = eps(Float64)
 ulp(::Type{BigFloat}) = big(2.0)^-255
 

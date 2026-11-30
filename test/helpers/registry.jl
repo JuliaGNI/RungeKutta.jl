@@ -1,5 +1,6 @@
 # The registry of the tabulated tableaus, shared by `test/tableaus/registry.jl`,
-# `test/tableaus/observed_order.jl`, `test/tableaus/coefficients.jl` and
+# `test/tableaus/observed_order.jl`, `test/tableaus/coefficients.jl`,
+# `test/tableaus/coefficient_functions.jl` and
 # `scripts/checksum_tableaus.jl`: every single tableau and every partitioned pair that the package
 # tabulates, the closed forms of their properties, and the table `BROKEN` of the cases that fail at
 # the default `rtol`.

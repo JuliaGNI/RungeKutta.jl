@@ -6,7 +6,9 @@ The Gauss coefficients are implicitly given by the so-called simplifying assumpt
 ```
 """
 function gauss_coefficients(::Type{T}, s) where {T}
-    solve_simplifying_assumption_c(gauss_legendre_nodes(T, s))
+    # With no stage, `gauss_legendre_nodes(T, 0)` can be a `Vector{Any}`, as for a symbolic T;
+    # the conversion gives the empty result the element type T.
+    convert(Matrix{T}, solve_simplifying_assumption_c(gauss_legendre_nodes(T, s)))
 end
 
 gauss_coefficients(s) = gauss_coefficients(BigFloat, s)
