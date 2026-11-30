@@ -53,6 +53,18 @@ using Test
     end
 end
 
+@testset "$(rpad("Symplectic tableaus: stored R∞",80))" begin
+    # without the keyword, the three constructors store no R∞
+    @test ismissing(SymplecticTableau(TableauLobattoIIIA(2)).R∞)
+    @test ismissing(SymplecticConjugateTableau(TableauLobattoIIIC(2)).R∞)
+    @test ismissing(SymplecticPartitionedTableau(TableauLobattoIIIA(2)).R∞)
+
+    # an explicit keyword passes through unchanged
+    @test SymplecticTableau(TableauLobattoIIIA(2); R∞ = 7).R∞ === 7
+    @test SymplecticConjugateTableau(TableauLobattoIIIC(2); R∞ = 7).R∞ === 7
+    @test SymplecticPartitionedTableau(TableauLobattoIIIA(2); R∞ = 7).R∞ === 7
+end
+
 @testset "$(rpad("Symplecticity in Rational{BigInt}",80))" begin
     QQ = Rational{BigInt}
 

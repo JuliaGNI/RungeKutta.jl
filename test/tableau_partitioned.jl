@@ -39,3 +39,15 @@ using RungeKutta: name, order, eachstage, nstages
         end
     end
 end
+
+@testset "$(rpad("Partitioned Tableau: stored R∞",80))" begin
+    # a pair of two tableaus stores no R∞ unless it is given
+    @test ismissing(PartitionedTableau(:x, TableauLobattoIIIA(2), TableauLobattoIIIB(2)).R∞)
+    @test ismissing(PartitionedTableau(:x, TableauGauss(1), TableauImplicitEuler()).R∞)
+    @test PartitionedTableau(:x, TableauGauss(2), TableauGauss(2); R∞ = 7).R∞ == 7
+
+    # the pair (q, q) stores R(∞) of q
+    @test PartitionedTableau(:x, TableauGauss(2)).R∞ == 1
+    @test PartitionedTableau(TableauGauss(3)).R∞ == -1
+    @test PartitionedTableau(:x, TableauRK4()).R∞ == Inf
+end

@@ -43,7 +43,7 @@ end
 Generates a new tableau with symplectizied coefficients.
 """
 function SymplecticTableau(tab::Tableau{TT}; name = Symbol("Symplectic", tab.name),
-        T = TT, R∞ = tab.R∞) where {TT}
+        T = TT, R∞ = missing) where {TT}
     a = (tab.a .+ symplectic_conjugate_coefficients(tab.a, tab.b)) ./ 2
     Tableau{T}(name, tab.o, a, tab.b, tab.c; R∞ = R∞)
 end
@@ -53,7 +53,7 @@ end
 
 Generates a new tableau with symplectic conjugate coefficients.
 """
-function SymplecticConjugateTableau(tab::Tableau{TT}; name = tab.name, T = TT, R∞ = tab.R∞) where {TT}
+function SymplecticConjugateTableau(tab::Tableau{TT}; name = tab.name, T = TT, R∞ = missing) where {TT}
     Tableau{T}(
         name, tab.s, symplectic_conjugate_coefficients(tab.a, tab.b), tab.b, tab.c; R∞ = R∞)
 end
@@ -65,6 +65,6 @@ Generates a partitioned tableau with tab and ist symplectic adjoint.
 """
 function SymplecticPartitionedTableau(
         tab::Tableau{TT}; name = Symbol("Symplectic", tab.name),
-        T = TT, R∞ = tab.R∞) where {TT}
+        T = TT, R∞ = missing) where {TT}
     PartitionedTableau{T}(name, tab, SymplecticConjugateTableau(tab); R∞ = R∞)
 end

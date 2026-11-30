@@ -93,13 +93,7 @@ end
 end
 
 @testset "$(rpad("Registry: R(∞)",80))" begin
-    # The bounds of the finite nonzero values: in Float64, 32 eps; the measured maximum is
-    # 10.5 eps, at Lobatto IIIE(6) and IIIĒ(6), from the Float64 arithmetic: the same
-    # coefficients evaluated in BigFloat give 0.53 eps. In BigFloat, 1e-60 absolute; the measured
-    # maximum is 1.8e-76, at Lobatto IIIE(6) and IIIĒ(6); 0.23 separates the two closest
-    # different closed forms, -1/2 and 1 - √3.
-    bound(::Type{Float64}) = 32 * eps(Float64)
-    bound(::Type{BigFloat}) = big"1e-60"
+    # `bound(T)` of `test/helpers/registry.jl` bounds the finite nonzero values.
     for c in SINGLES, T in row_types(c)
 
         v = stability_at_infinity(build(c, T))
@@ -115,6 +109,32 @@ end
                 @test abs(v - ref) <= bound(T)
             end
         end
+    end
+end
+
+# A closed form of R(∞) as a stored value: `1//0` is stored as `Inf`.
+stored(cf::Rational) = iszero(denominator(cf)) ? Inf : cf
+
+@testset "$(rpad("Registry: stored R∞",80))" begin
+    for c in SINGLES, T in row_types(c)
+
+        R∞ = build(c, T).R∞
+        cf = closed_rinf(c)
+        if cf isa Function
+            # Crouzeix: 1 - √3 in the element type of the tableau
+            @test R∞ isa T
+            @test abs(R∞ - cf(T)) <= bound(T)
+        else
+            @test !ismissing(R∞) && R∞ == stored(cf)
+        end
+    end
+end
+
+@testset "$(rpad("Registry: stored R∞ of the pairs",80))" begin
+    for c in PAIRS, T in row_types(c)
+
+        R∞ = build(c, T).R∞
+        @test !ismissing(R∞) && R∞ == stored(closed_pair_rinf(c))
     end
 end
 

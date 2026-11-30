@@ -17,7 +17,9 @@ Fields:
  * `a`: coefficients $a_{ij}$ with $ 1 \le i,j \le s$
  * `b`: weights $b_{i}$  with $ 1 \le i \le s$
  * `c`: nodes $c_{i}$  with $ 1 \le i \le s$
- * `R∞`: stability function at infinity
+ * `R∞`: the value $R(\infty)$ of the stability function $R(z)$ of the tableau, `Inf` where
+   $R$ is unbounded, and `missing` where no value is stored; [`stability_at_infinity`](@ref)
+   computes $R(\infty)$ from the coefficients
 
 Constructors:
 ```julia

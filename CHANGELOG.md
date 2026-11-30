@@ -6,6 +6,34 @@ change to the minor version may break compatibility.
 
 ## Unreleased
 
+### Breaking
+
+- **The field `R∞` has one meaning.** For a `Tableau` it is `R(∞)` of the stability function,
+  `Inf` where `R` is unbounded, as `stability_at_infinity` computes it; for a
+  `PartitionedTableau` it is the scalar `r` with `M(∞) = r I`, where `M(ν)` is the amplification
+  matrix of the pair on the harmonic oscillator, `Inf` where `M(ν)` is unbounded. `missing` means
+  that no value is stored. No constructor computes the value; each tabulated one is a closed form
+  in the number of stages `s`. Code that reads `R∞` as a parameter of a method, such as the
+  projections of GeometricIntegrators.jl, gets the new values. The stored values that change:
+  - `TableauLobattoIII` and `TableauLobattoIIIC̄`: `Inf`, where they stored `(-1)^(s+1)`;
+  - `TableauLobattoIIIC`: `0`, where it stored `(-1)^(s+1)`;
+  - `TableauRadauIB` and `TableauRadauIIB`: `(-1)^s`, where they stored `0`;
+  - the pairs `TableauLobattoIIIAIIIB`, `TableauLobattoIIIBIIIA`, `TableauLobattoIIIAIIIĀ`,
+    `TableauLobattoIIIBIIIB̄`, `TableauLobattoIIICIIIC̄` and `TableauLobattoIIIC̄IIIC`: `Inf`, where
+    they stored `(-1)^(s+1)`;
+  - the explicit tableaus of `TableauList` other than `TableauExplicitEuler`, which already
+    stored `Inf`: `Inf`, where they stored `missing`;
+  - `TableauCrankNicolson`, `TableauCrouzeix`, `TableauKraaijevangerSpijker` and
+    `TableauQinZhang`: `-1`, `1 - √3` in the element type of the tableau, `1//2` and `1`, where
+    they stored `missing`.
+- **Two constructor rules for `R∞` change.** `PartitionedTableau{T}(name, o, q, p)` without the
+  keyword `R∞` stores `missing`; it stored the common value where `q.R∞ == p.R∞`, a value that
+  `M(∞)` of the pair need not have. `PartitionedTableau(name, q)` and `PartitionedTableau(q)` still
+  store `q.R∞`. `SymplecticTableau`, `SymplecticConjugateTableau` and
+  `SymplecticPartitionedTableau` store `missing` without the keyword `R∞`, where they copied
+  `tab.R∞`. A test now builds a pair of two tableaus with different `R∞`, `TableauGauss(1)` and
+  `TableauImplicitEuler()`, and checks that it stores `missing`. This removes K3.
+
 ### Added
 
 - The stability function and the linear and nonlinear stability of a tableau, in the new file
