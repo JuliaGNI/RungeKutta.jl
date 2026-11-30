@@ -80,6 +80,11 @@ function solve_simplifying_assumption_b(c::AbstractVector{T}) where {T}
     M \ r
 end
 
+# The element type of the coefficients that the simplifying assumptions C and D give for nodes
+# and weights of a concrete type T: the type of x / k for an integer k, so that integer nodes
+# give floating-point coefficients.
+_quotient_type(::Type{T}) where {T} = typeof(one(T) / 1)
+
 @doc raw"""
 Compute the coefficients by solving the simplifying assumption $C(s)$:
 ```math
@@ -90,12 +95,27 @@ function solve_simplifying_assumption_c(c::AbstractVector{T}) where {T}
     s = length(c)
     M = [c[j]^(k-1) for k in 1:s, j in 1:s]
 
-    row(i) = begin
-        r = [c[i]^k / k for k in 1:s]
-        M \ r
-    end
+    # For a concrete T, each row is stored into a matrix of the element type
+    # `_quotient_type(T)`, so that the result type is inferred also where the type of the solve
+    # `M \ r` is not, as for a rational element type. For an abstract T, the element type of the
+    # solves is not known in advance: the rows are stacked by `vcat`, which promotes their
+    # entries, and no stage gives an empty matrix of type T.
+    if isconcretetype(T)
+        a = Matrix{_quotient_type(T)}(undef, s, s)
+        for i in 1:s
+            a[i, :] = M \ [c[i]^k / k for k in 1:s]
+        end
+        return a
+    elseif s == 0
+        return Matrix{T}(undef, 0, 0)
+    else
+        row(i) = begin
+            r = [c[i]^k / k for k in 1:s]
+            M \ r
+        end
 
-    vcat([transpose(row(i)) for i in 1:s]...)
+        return vcat([transpose(row(i)) for i in 1:s]...)
+    end
 end
 
 @doc raw"""
@@ -110,12 +130,23 @@ function solve_simplifying_assumption_d(b::AbstractVector{T}, c::AbstractVector{
     s = length(c)
     M = [b[i] * c[i]^(k-1) for k in 1:s, i in 1:s]
 
-    row(j) = begin
-        r = [b[j] / k * (1 - c[j]^k) for k in 1:s]
-        M \ r
-    end
+    # The columns are stored or stacked as the rows in `solve_simplifying_assumption_c`.
+    if isconcretetype(T)
+        a = Matrix{_quotient_type(T)}(undef, s, s)
+        for j in 1:s
+            a[:, j] = M \ [b[j] / k * (1 - c[j]^k) for k in 1:s]
+        end
+        return a
+    elseif s == 0
+        return Matrix{T}(undef, 0, 0)
+    else
+        row(j) = begin
+            r = [b[j] / k * (1 - c[j]^k) for k in 1:s]
+            M \ r
+        end
 
-    hcat([row(j) for j in 1:s]...)
+        return hcat([row(j) for j in 1:s]...)
+    end
 end
 
 function solve_simplifying_assumption_d(b::AbstractVector, c::AbstractVector)

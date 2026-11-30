@@ -241,6 +241,10 @@ end
     @test gauss_legendre_weights(symtype(), 2) ≈ gauss_legendre_weights(Float64, 2)
     @test gauss_coefficients(symtype(), 2) ≈ gauss_coefficients(Float64, 2)
 
+    # The Gauss nodes of no stage are a `Vector{Any}` for `Sym`; the result is still a `Matrix{T}`.
+    @test gauss_coefficients(symtype(), 0) isa Matrix{symtype()}
+    @test size(gauss_coefficients(symtype(), 0)) == (0, 0)
+
     @test TableauGauss(Float32, 2) ≈ TableauGauss(Float64, 2)
     @test TableauGauss(symtype(), 2) ≈ TableauGauss(Float64, 2)
 
