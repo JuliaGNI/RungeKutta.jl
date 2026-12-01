@@ -115,7 +115,7 @@ the diagnostics of RungeKutta.jl:
   denominator below ``2^{64}``; every test of the row is then exact, in rational arithmetic, and
   the error constant is the `BigFloat` norm of exact residuals. "BigFloat" where the tableau is
   built in `BigFloat` with 256 bits; every test of the row then uses the default tolerances of
-  its function: `rtol = 2eps(BigFloat)` for R(∞), the linear order and A- and L-stability, which
+  its function: `rtol = eps(BigFloat)` for R(∞), the linear order and A- and L-stability, which
   compute the stability function exactly from the stored coefficients, and
   `rtol = 16eps(BigFloat)` for the others, with `atol = 16eps(BigFloat)` where the function takes
   one.

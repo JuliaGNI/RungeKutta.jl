@@ -16,7 +16,7 @@ are exact and the predicates decide exactly; in a floating-point type the predic
 tolerance, with the default `16 * eps(T)`. The functions that read the stability function, from
 [`stability_at_infinity`](@ref) to the two stability intervals of a `Tableau`, compute it exactly
 from the stored coefficients, and take the relative change of each coefficient as their
-tolerance, with the default `2 * eps(T)`. One example, the Gauß tableau with three stages in
+tolerance, with the default `eps(T)`. One example, the Gauß tableau with three stages in
 `BigFloat`:
 
 ```jldoctest

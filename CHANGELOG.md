@@ -8,32 +8,46 @@ change to the minor version may break compatibility.
 
 ### Fixed
 
-- `stability_at_infinity` returned R(∞) with the wrong sign in 0.7.0 for `TableauGauss` in
-  `Float16` with 3 and 5 stages (`1.001` and `1.0` for −1) and in `Float32` with 6 and 7 stages
-  (`-1.0000007` for +1 and `1.0000001` for −1), and for `TableauLobattoIIIA` in `Float16` with 4
-  and 6 stages and in `Float32` with 7 and 8 stages. It set a coefficient of `P` or `Q` to zero
-  when its magnitude was at most `rtol · m`, with `m` the largest magnitude of a coefficient; the
-  leading coefficients of these stability functions are smaller, so both dropped and R(∞) was
-  the quotient of the next pair. The same tolerance gave
-  `linear_order(TableauRadauIIA(Float16, 2))` as 4, where the linear order is 3.
+- `stability_at_infinity` returned a wrong R(∞) in 0.7.0 for `TableauGauss` in `Float16` with
+  3, 5 and 8 stages (`1.001`, `1.0` and `-0.999`, for −1, −1 and +1) and in `Float32` with 6 and
+  7 stages (`-1.0000007` for +1 and `1.0000001` for −1), for `TableauLobattoIIIA` in `Float16`
+  with 4 and 6 stages and in `Float32` with 7 and 8 stages, and for `TableauRadauIIA(Float32, 8)`
+  (`0.24999988` for 0). It set a coefficient of `P` or `Q` to zero when its magnitude was at most
+  `rtol · m`, with `m` the largest magnitude of a coefficient; the leading coefficients of these
+  stability functions are smaller, so both dropped and R(∞) was the quotient of the next pair.
+  The same tolerance gave `linear_order(TableauRadauIIA(Float16, 2))` as 4, where the linear
+  order is 3.
 - `stability_at_infinity`, `linear_order`, `pade_type`, `isastable`, `islstable`,
   `real_stability_interval` and `imaginary_stability_interval` of a `Tableau` compute `P`, `Q`
   and the residuals of the linear order exactly, in `Rational{BigInt}`, from the stored entries
-  of `a` and `b`. A coefficient of degree `k ≥ 1` counts as zero only within its own bound `e_k`,
-  the first-order change of that coefficient when each stored entry changes by a relative
-  `rtol`, computed exactly; a residual of the linear order counts as zero within
-  `rtol · k · |b|ᵀ |A|^(k-1) 𝟙`. The default `rtol` of these seven functions is `2 * eps(T)`,
-  where it was `16 * eps(T)`, and stays `0` for a rational `T`; `isalgebraicallystable`,
-  `imaginary_stability_interval` of a `PartitionedTableau` and the order diagnostics keep
-  `16 * eps(T)`. No result of the tests or of the registry test of the tabulated tableaus in
-  `Float64`, `BigFloat` or a rational type changes. A call is slower: R(∞) of
-  `TableauLobattoIIIC(Float64, 6)` took 2.7 ms, where 0.7.0 took 1.9 µs, in the measurement on
-  which this route was decided.
-- The exact route gives R(∞) with the wrong sign where 0.7.0 gave the right one for
-  `TableauGauss(Float16, 6)` (`-0.998` for +1) and `TableauLobattoIIIA(Float16, 7)` (`-0.9995`
-  for +1), outside the range that the tests assert (K45). In `Float16` and `Float32`,
-  `linear_order` and `pade_type` can differ from the `Float64` tableau of the same constructor
-  (K44).
+  of `a` and `b`. A coefficient `c_k`, `k ≥ 1`, of `P` or `Q` counts as zero only within its own
+  bound `((1 + rtol)^k - 1) Σ per(|M_S|)`, summed over the `k × k` principal submatrices of the
+  entrywise magnitude of `M = A - 𝟙bᵀ` or `M = A`: the largest change of `c_k` when each entry of
+  `M` changes by at most `rtol` times its magnitude. A residual of the linear order counts as zero
+  within `rtol · k · |b|ᵀ |A|^(k-1) 𝟙`. The default `rtol` of these seven functions is `eps(T)`,
+  where it was `16 * eps(T)`, and stays `0` for a rational `T`; an `rtol` that is negative, `NaN`
+  or infinite throws an `ArgumentError`. `isalgebraicallystable`, `imaginary_stability_interval`
+  of a `PartitionedTableau` and the order diagnostics keep `16 * eps(T)`. In `Float16` and
+  `Float32`, R(∞) of Gauss, Lobatto IIIA, Radau IIA, Lobatto IIIC and Lobatto III up to 8 stages
+  is right. No test result in `Float64`, `BigFloat` or a rational type changes; values can move
+  at round-off level, such as R(∞) in `Float64` by a few ulp and the real stability interval of
+  `TableauRK5(Float64)` to the exact value (K11). R(∞) of an integer tableau is a `Float64` in
+  every case; 0.7.0 returned a zero as an `Int`. A call is slower: R(∞) of
+  `TableauLobattoIIIC(Float64, 6)` takes 1.5 ms, where 0.7.0 takes 1.4 µs (warm, Julia 1.13.4).
+- `TableauLobattoIIIĀ`, `TableauLobattoIIIB̄`, `TableauLobattoIIIC̄` and `TableauLobattoIIIĒ`
+  store an exact zero where their true coefficient is zero. In 0.7.0, IIIĀ held values of about
+  `1e-155` to `1e-151` in its last column and IIIB̄ in its first row for 3 or more stages, in
+  `Float64`, `BigFloat` and `Rational{BigInt}`, and so did IIIC̄ in its last column and, for an
+  odd number of stages, in `a[s, 1]`, and IIIĒ in `a[1, s]`. The coefficient functions of
+  Lobatto IIIA, IIIB and IIIC solved their rows to working precision only; they now store the
+  last row `b` of IIIA and IIIC, the first column `b₁` of IIIB and the entry
+  `a[1, s] = (-1)^(s+1) b_s` of IIIC from the weights, and the symplectic conjugates of these
+  tableaus get the exact zeros. With the exact route, the stored values made R(∞) of IIIĀ and
+  IIIB̄ with 3 to 6 stages 0, and the Padé type of IIIC̄ `nothing`.
+- In `Float16` and `Float32`, `linear_order` and `pade_type` can differ from the `Float64`
+  tableau of the same constructor (K44). In `Float16` with 8 stages, `isastable` of Lobatto III
+  and the degrees of `P` and `Q` of Lobatto III and IIIC differ from the `Float64` tableau
+  (K45).
 
 ## v0.7.0
 

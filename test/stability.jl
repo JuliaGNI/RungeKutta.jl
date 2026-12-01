@@ -469,7 +469,11 @@ end
 # The leading coefficient s!/(2s)! of a Gauss stability function lies below 16 eps(Float16) for
 # s ≥ 3; the decisions read P and Q exact from the stored entries, with a bound per coefficient.
 @testset "$(rpad("Low-precision R(∞)",80))" begin
-    for (T, S) in ((Float16, 1:4), (Float32, 1:6))
+    # the measured differences from the Float64 tableau, recorded in KNOWN_ISSUES.md (K45)
+    astable_differs = ((TableauLobattoIII, Float16, 8),)
+    degrees_differ = ((TableauLobattoIIIC, Float16, 8), (TableauLobattoIII, Float16, 8))
+    for T in (Float16, Float32)
+        S = 1:8
         tol = sqrt(eps(T))
         S2 = filter(>(1), S)
         for s in S
@@ -489,22 +493,51 @@ end
             @test isvalue(stability_at_infinity(TableauLobattoIII(T, s)), T(Inf))
         end
 
-        # the decisions of A- and L-stability and the degrees agree with the Float64 tableau
+        # the decisions of A- and L-stability and the degrees agree with the Float64 tableau,
+        # apart from the measured differences
         rtol = RungeKutta._default_entry_rtol(T)
         for (family, ss) in ((TableauGauss, S), (TableauLobattoIIIA, S2),
                 (TableauRadauIIA, S2), (TableauLobattoIIIC, S2), (TableauLobattoIII, S2)),
             s in ss
 
             tab, ref = family(T, s), family(Float64, s)
-            @test isastable(tab) === isastable(ref)
             @test islstable(tab) === islstable(ref)
-            @test RungeKutta._stability_degrees(tab, rtol) ===
-                  RungeKutta._stability_degrees(ref, RungeKutta._default_entry_rtol(Float64))
+            if (family, T, s) in astable_differs
+                @test isastable(tab) === true && isastable(ref) === false
+            else
+                @test isastable(tab) === isastable(ref)
+            end
+            degrees = RungeKutta._stability_degrees(tab, rtol)
+            ref_degrees = RungeKutta._stability_degrees(ref,
+                RungeKutta._default_entry_rtol(Float64))
+            if (family, T, s) in degrees_differ
+                @test degrees !== ref_degrees &&
+                      sign(degrees[1] - degrees[2]) == sign(ref_degrees[1] - ref_degrees[2])
+            else
+                @test degrees === ref_degrees
+            end
         end
     end
+    # where the degrees differ, from (6, 8) and (8, 6) in Float64, the sign of deg P - deg Q,
+    # and so R(∞), is still right
+    @test RungeKutta._stability_degrees(TableauLobattoIIIC(Float16, 8), eps(Float16)) ===
+          (6, 7)
+    @test RungeKutta._stability_degrees(TableauLobattoIII(Float16, 8), eps(Float16)) ===
+          (7, 6)
+
+    # the default rtol = eps(T): at 2eps(Float16) and 16eps(Float16), pade_type of Lobatto IIIC(3)
+    # is nothing, and the real interval of Lobatto III(7) is 14.35 and 9.22. The reference is
+    # real_stability_interval(TableauLobattoIII(Float64, 7)), which takes seconds.
+    @test RungeKutta._default_entry_rtol(Float16) === eps(Float16)
+    @test RungeKutta._default_entry_rtol(Float32) === eps(Float32)
+    @test pade_type(TableauLobattoIIIC(Float16, 3)) === (1, 3)
+    x = real_stability_interval(TableauLobattoIII(Float16, 7))
+    x64 = 27.21416226800716
+    @test x isa Float16
+    @test abs(x - x64) <= sqrt(eps(Float16)) * x64
 
     # the residual of the rounded weights at k = 1 ends the linear order of Radau IIA(2) at 3,
-    # its true order, where a bound with a global scale passed k = 4 too
+    # its true order; a bound with a global scale passes k = 4 too
     @test linear_order(TableauRadauIIA(Float16, 2)) === 3
 
     # P and Q, their magnitudes and their bounds are exact
@@ -521,19 +554,25 @@ end
     r = 1 // 100
 
     # P and Q of the θ-method, θ = 1/4, A = [0 0; 3/4 1/4], b = [3/4, 1/4]: the constant and a
-    # zero coefficient carry no bound. With Δ = rtol |M|, the bound of c₁ is tr(Δ): for Q, M = A
-    # and tr(Δ) = rtol/4; for P, M = A - 𝟙bᵀ = [-3/4 -1/4; 0 0] and tr(Δ) = 3rtol/4. The
+    # zero coefficient carry no bound. The bound of c₁ is rtol Σᵢ |Mᵢᵢ|: for Q, M = A and the
+    # bound is rtol/4; for P, M = A - 𝟙bᵀ = [-3/4 -1/4; 0 0] and the bound is 3rtol/4. The
     # coefficient c₂ is exactly 0 for both.
     rtol = 16 * eps(Float64)
     P, Q = RungeKutta._bounded_stability_function(θmethod(Float64, 0.25), rtol)
     @test P.v == [1, 0.75, 0] && Q.v == [1, -0.25, 0]
     @test P.e == [0, 3rtol / 4, 0] && Q.e == [0, rtol / 4, 0]
-    # the recursion of the bounds on M = diag(1, 2), by hand: k = 1, X = M, E_X = rtol M,
-    # e₁ = 3 rtol, N = diag(-2, -1), E_N = rtol M + e₁ I = rtol diag(4, 5); k = 2,
-    # X = diag(-2, -2), E_X = |M| E_N + rtol |M| |N| = rtol diag(6, 12), e₂ = 9 rtol
-    c, e = RungeKutta._det_coefficients_entry_bounded(RB[1 0; 0 2], RB(r))
-    @test c == [1, -3, 2] && c isa Vector{RB}
-    @test e == [0, 3r, 9r] && e isa Vector{RB}
+    # the bounds ((1 + rtol)ᵏ - 1) Σ_{|S|=k} per(|M_S|), by hand: for M = [1 -2; 3 4], |M| has
+    # the principal permanents 1 and 4 for k = 1 and per(|M|) = 4 + 6 = 10 for k = 2, where
+    # |det M| = 10 too; for M = [1 -2; 3 -4], det M = 2 and per(|M|) = 10. For the 3 × 3 matrix of
+    # ones, the sums are 3, 3 · 2 = 6 and 3! = 6.
+    e = RungeKutta._entry_bounds(RB[1 -2; 3 4], RB(r))
+    @test e == [0, 5r, 10 * ((1 + r)^2 - 1)] && e isa Vector{RB}
+    @test RungeKutta._entry_bounds(RB[1 -2; 3 -4], RB(r)) == [0, 5r, 10 * ((1 + r)^2 - 1)]
+    @test RungeKutta._entry_bounds(ones(RB, 3, 3), RB(r)) ==
+          [0, 3r, 6 * ((1 + r)^2 - 1), 6 * ((1 + r)^3 - 1)]
+    # for M = [1 1; 1 1] at rtol = 1/2, entries in M (1 ± 1/2) change c₂ = det M = 0 by at most
+    # (3/2)² - (1/2)² = 2, within the bound ((3/2)² - 1) per(|M|) = 5/2
+    @test RungeKutta._entry_bounds(ones(RB, 2, 2), RB(1 // 2))[3] == 5 // 2
     # the residual bound of the linear order, rtol k |b|ᵀ |A|^(k-1) 𝟙: with b = [1/2, 1/2] and
     # A = [1 -1; 1 1/25], the residual at k = 2 is bᵀA𝟙 - 1/2 = 1/50 = 2 rtol at rtol = 1/100, and
     # its bound 2 rtol (1 + 13/25) = 3.04 rtol; at rtol/2 the bound is 1.52 rtol. The residual at
@@ -585,6 +624,23 @@ end
         E = RungeKutta._abs2_on_imaginary_axis(p, 0)
         @test all(iszero, E.v[2:2:end]) && all(iszero, E.e[2:2:end])
     end
+
+    # an rtol that is negative, NaN or infinite is an error of the seven functions that read P
+    # and Q exactly, and a rational rtol is exact
+    for f in (stability_at_infinity, linear_order, pade_type, isastable, islstable,
+            real_stability_interval, imaginary_stability_interval),
+        rtol in (-eps(Float64), -1 // 100, NaN, Inf, -Inf, 1 // 0)
+
+        @test_throws r"^ArgumentError: rtol must be finite and nonnegative" f(
+            TableauGauss(Float64, 2); rtol)
+    end
+    @test stability_at_infinity(TableauGauss(Float64, 2); rtol = 0) ≈ 1 rtol=8eps(Float64)
+    @test isvalue(stability_at_infinity(θmethod(RB, 1 // 4); rtol = 1 // 2), RB(-3))
+
+    # R(∞) has the type of one(T) / one(T): Float64 for an integer tableau
+    @test stability_at_infinity(Tableau{Int}(:int, 1, [2;;], [1], [1])) === 0.5
+    @test stability_at_infinity(Tableau{Int}(:int, 1, [1;;], [1], [1])) === 0.0
+    @test stability_at_infinity(Tableau{Int}(:int, 1, [0;;], [1], [0])) === Inf
 
     # roots closer than the bisection can separate are an error, not one root
     ε = 1 // big(2)^5000
