@@ -65,6 +65,27 @@ end
     @test SymplecticPartitionedTableau(TableauLobattoIIIA(2); R∞ = 7).R∞ === 7
 end
 
+@testset "$(rpad("Symplectic tableaus: stored order",80))" begin
+    # the symplectic conjugate of a method of order p has order p, which differs from the
+    # number of stages s for all families below except Lobatto at s = 2
+    for f in (TableauGauss, TableauLobattoIIIA, TableauLobattoIIIC, TableauRadauIA),
+        s in 2:4
+
+        t = f(s)
+        c = SymplecticConjugateTableau(t)
+        p = SymplecticPartitionedTableau(t)
+
+        @test c.o == t.o == computed_order(c).order
+        @test p.o == t.o == computed_order(p).order
+        @test SymplecticTableau(t).o == t.o
+    end
+
+    # the conjugate of Lobatto IIIA is Lobatto IIIB, and it stores the order of Lobatto IIIB
+    for s in 2:4
+        @test SymplecticConjugateTableau(TableauLobattoIIIA(s)).o == TableauLobattoIIIB(s).o
+    end
+end
+
 @testset "$(rpad("Symplecticity in Rational{BigInt}",80))" begin
     QQ = Rational{BigInt}
 
