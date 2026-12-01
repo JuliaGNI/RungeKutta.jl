@@ -4,6 +4,37 @@ All notable changes to RungeKutta.jl are documented here. Versions follow
 [semantic versioning](https://semver.org) as it applies to Julia's `0.x` series, where a
 change to the minor version may break compatibility.
 
+## Unreleased
+
+### Fixed
+
+- `stability_at_infinity` returned R(∞) with the wrong sign in 0.7.0 for `TableauGauss` in
+  `Float16` with 3 and 5 stages (`1.001` and `1.0` for −1) and in `Float32` with 6 and 7 stages
+  (`-1.0000007` for +1 and `1.0000001` for −1), and for `TableauLobattoIIIA` in `Float16` with 4
+  and 6 stages and in `Float32` with 7 and 8 stages. It set a coefficient of `P` or `Q` to zero
+  when its magnitude was at most `rtol · m`, with `m` the largest magnitude of a coefficient; the
+  leading coefficients of these stability functions are smaller, so both dropped and R(∞) was
+  the quotient of the next pair. The same tolerance gave
+  `linear_order(TableauRadauIIA(Float16, 2))` as 4, where the linear order is 3.
+- `stability_at_infinity`, `linear_order`, `pade_type`, `isastable`, `islstable`,
+  `real_stability_interval` and `imaginary_stability_interval` of a `Tableau` compute `P`, `Q`
+  and the residuals of the linear order exactly, in `Rational{BigInt}`, from the stored entries
+  of `a` and `b`. A coefficient of degree `k ≥ 1` counts as zero only within its own bound `e_k`,
+  the first-order change of that coefficient when each stored entry changes by a relative
+  `rtol`, computed exactly; a residual of the linear order counts as zero within
+  `rtol · k · |b|ᵀ |A|^(k-1) 𝟙`. The default `rtol` of these seven functions is `2 * eps(T)`,
+  where it was `16 * eps(T)`, and stays `0` for a rational `T`; `isalgebraicallystable`,
+  `imaginary_stability_interval` of a `PartitionedTableau` and the order diagnostics keep
+  `16 * eps(T)`. No result of the tests or of the registry test of the tabulated tableaus in
+  `Float64`, `BigFloat` or a rational type changes. A call is slower: R(∞) of
+  `TableauLobattoIIIC(Float64, 6)` took 2.7 ms, where 0.7.0 took 1.9 µs, in the measurement on
+  which this route was decided.
+- The exact route gives R(∞) with the wrong sign where 0.7.0 gave the right one for
+  `TableauGauss(Float16, 6)` (`-0.998` for +1) and `TableauLobattoIIIA(Float16, 7)` (`-0.9995`
+  for +1), outside the range that the tests assert (K45). In `Float16` and `Float32`,
+  `linear_order` and `pade_type` can differ from the `Float64` tableau of the same constructor
+  (K44).
+
 ## v0.7.0
 
 ### Breaking

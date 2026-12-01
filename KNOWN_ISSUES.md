@@ -402,3 +402,37 @@ fixed; the fix goes in `CHANGELOG.md`.
   lines.
 - **kind:** defect
 - **found:** 2026-11-29
+
+### K44 · In `Float16` and `Float32`, `linear_order` and `pade_type` can differ from the `Float64` tableau
+
+- **location:** `src/stability.jl:263`
+- **evidence:** at the default `rtol = 2eps(T)`, 16 of the 84 `linear_order` and `pade_type`
+  results of the 42 tableaus of the testset "Low-precision R(∞)" in `test/stability.jl` differ
+  from those of the `Float64` tableau of the same constructor and `s`: Lobatto IIIA(4), Radau
+  IIA(3), Radau IIA(4), Lobatto IIIC(3) and Lobatto IIIC(4) in `Float16`, and Lobatto IIIA(6),
+  Radau IIA(6) and Lobatto IIIC(6) in `Float32`; each `linear_order` is too high (`Float16`
+  Radau IIA(4): 8 for 7) and each `pade_type` is `nothing`. The residuals of the rounded entries at
+  low `k` are larger, relative to their bounds, than the genuine residual at the true order + 1,
+  so no `rtol` separates them: for `TableauRadauIIA(Float32, 6)` the residual over its bound is
+  0.0547 at `k = 1` and 0.0291 at `k = 12`; for `TableauRadauIIA(Float16, 4)` it is 0.00805 at
+  `k = 2` and 0.00793 at `k = 8`. The docstrings of `linear_order` and `pade_type` state the
+  limit.
+- **kind:** defect
+- **found:** 2026-12-01; the exact route with the entry bound and the default `2eps(T)`, as the
+  spec of the zero count of the stability function decides them
+
+### K45 · In `Float16`, R(∞) of Gauss with 6 stages and of Lobatto IIIA with 7 stages has the wrong sign
+
+- **location:** `src/stability.jl:233`
+- **evidence:** `stability_at_infinity(TableauGauss(Float16, 6))` returns `-0.998`, where
+  R(∞) = (−1)^6 = 1, and `stability_at_infinity(TableauLobattoIIIA(Float16, 7))` returns
+  `-0.9995`, where R(∞) = (−1)^8 = 1; 0.7.0 returned the right sign for both (`0.999` for Gauss).
+  The leading coefficients of `P` and `Q` lie within their bounds at `rtol = 2eps(Float16)` and
+  both count as zero: `RungeKutta._stability_degrees(tab, 2eps(Float16))` is `(5, 5)` for both,
+  and `(6, 6)` for `TableauLobattoIIIA(Float64, 7)` at `2eps(Float64)`; for Gauss(6), R(∞) is the
+  quotient `6.300e-5 / -6.311e-5` of `P₅` and `Q₅`. Of Gauss and Lobatto IIIA in `Float16` up to
+  7 stages and in `Float32` up to 8, these two are the only wrong signs. The tests assert R(∞) in
+  `Float16` for at most 4 stages.
+- **kind:** defect
+- **found:** 2026-12-01; the exact route with the entry bound and the default `2eps(T)`, as the
+  spec of the zero count of the stability function decides them

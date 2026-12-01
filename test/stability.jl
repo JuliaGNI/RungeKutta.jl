@@ -466,16 +466,102 @@ end
     end
 end
 
+# The leading coefficient s!/(2s)! of a Gauss stability function lies below 16 eps(Float16) for
+# s ≥ 3; the decisions read P and Q exact from the stored entries, with a bound per coefficient.
+@testset "$(rpad("Low-precision R(∞)",80))" begin
+    for (T, S) in ((Float16, 1:4), (Float32, 1:6))
+        tol = sqrt(eps(T))
+        S2 = filter(>(1), S)
+        for s in S
+            r = stability_at_infinity(TableauGauss(T, s))
+            @test r isa T
+            @test sign(r) == (-1)^s
+            @test abs(r - (-1)^s) <= tol
+        end
+        for s in S2
+            r = stability_at_infinity(TableauLobattoIIIA(T, s))
+            @test r isa T
+            @test sign(r) == (-1)^(s + 1)
+            @test abs(r - (-1)^(s + 1)) <= tol
+            for family in (TableauRadauIIA, TableauLobattoIIIC)
+                @test isvalue(stability_at_infinity(family(T, s)), zero(T))
+            end
+            @test isvalue(stability_at_infinity(TableauLobattoIII(T, s)), T(Inf))
+        end
+
+        # the decisions of A- and L-stability and the degrees agree with the Float64 tableau
+        rtol = RungeKutta._default_entry_rtol(T)
+        for (family, ss) in ((TableauGauss, S), (TableauLobattoIIIA, S2),
+                (TableauRadauIIA, S2), (TableauLobattoIIIC, S2), (TableauLobattoIII, S2)),
+            s in ss
+
+            tab, ref = family(T, s), family(Float64, s)
+            @test isastable(tab) === isastable(ref)
+            @test islstable(tab) === islstable(ref)
+            @test RungeKutta._stability_degrees(tab, rtol) ===
+                  RungeKutta._stability_degrees(ref, RungeKutta._default_entry_rtol(Float64))
+        end
+    end
+
+    # the residual of the rounded weights at k = 1 ends the linear order of Radau IIA(2) at 3,
+    # its true order, where a bound with a global scale passed k = 4 too
+    @test linear_order(TableauRadauIIA(Float16, 2)) === 3
+
+    # P and Q, their magnitudes and their bounds are exact
+    tab = TableauGauss(Float16, 4)
+    for p in RungeKutta._bounded_stability_function(tab, RungeKutta._default_entry_rtol(Float16))
+        @test p.v isa Vector{RB}
+        @test p.a isa Vector{RB}
+        @test p.e isa Vector{RB}
+    end
+end
+
 @testset "$(rpad("The round-off bounds of the decisions",80))" begin
     B = RungeKutta._BoundedPoly
     r = 1 // 100
 
-    # P and Q of the θ-method, θ = 1/4: the constant and a zero coefficient carry no bound, every
-    # other coefficient rtol · m, with m = 1
+    # P and Q of the θ-method, θ = 1/4, A = [0 0; 3/4 1/4], b = [3/4, 1/4]: the constant and a
+    # zero coefficient carry no bound. With Δ = rtol |M|, the bound of c₁ is tr(Δ): for Q, M = A
+    # and tr(Δ) = rtol/4; for P, M = A - 𝟙bᵀ = [-3/4 -1/4; 0 0] and tr(Δ) = 3rtol/4. The
+    # coefficient c₂ is exactly 0 for both.
     rtol = 16 * eps(Float64)
     P, Q = RungeKutta._bounded_stability_function(θmethod(Float64, 0.25), rtol)
     @test P.v == [1, 0.75, 0] && Q.v == [1, -0.25, 0]
-    @test P.e == [0, rtol, 0] && Q.e == [0, rtol, 0]
+    @test P.e == [0, 3rtol / 4, 0] && Q.e == [0, rtol / 4, 0]
+    # the recursion of the bounds on M = diag(1, 2), by hand: k = 1, X = M, E_X = rtol M,
+    # e₁ = 3 rtol, N = diag(-2, -1), E_N = rtol M + e₁ I = rtol diag(4, 5); k = 2,
+    # X = diag(-2, -2), E_X = |M| E_N + rtol |M| |N| = rtol diag(6, 12), e₂ = 9 rtol
+    c, e = RungeKutta._det_coefficients_entry_bounded(RB[1 0; 0 2], RB(r))
+    @test c == [1, -3, 2] && c isa Vector{RB}
+    @test e == [0, 3r, 9r] && e isa Vector{RB}
+    # the residual bound of the linear order, rtol k |b|ᵀ |A|^(k-1) 𝟙: with b = [1/2, 1/2] and
+    # A = [1 -1; 1 1/25], the residual at k = 2 is bᵀA𝟙 - 1/2 = 1/50 = 2 rtol at rtol = 1/100, and
+    # its bound 2 rtol (1 + 13/25) = 3.04 rtol; at rtol/2 the bound is 1.52 rtol. The residual at
+    # k = 3 is about 2/3.
+    lo = Tableau{RB}(:lo, 1, RB[1 -1; 1 1//25], RB[1 // 2, 1 // 2], RB[0, 1])
+    @test linear_order(lo; rtol = r) === 2
+    @test linear_order(lo; rtol = r / 2) === 1
+    # the products of the exact P and Q add no bound of their own: for θ = 79/160 and rtol = 1/100,
+    # E(y) = (2θ - 1) y² = -y²/80 and G(u) = 2u - u²/80, and the bound of the coefficient -1/80 is
+    # 2 rtol (θ² + (1 - θ)²) = 0.0100016; a product term rtol aₓ a_y would raise it to 0.0150023
+    # and count the coefficient as zero
+    θ = 79 // 160
+    @test isastable(θmethod(RB, θ); rtol = r) === false
+    @test isvalue(imaginary_stability_interval(θmethod(RB, θ); rtol = r), BigFloat(0))
+    x = real_stability_interval(θmethod(RB, θ); rtol = r)
+    @test x isa BigFloat
+    @test within(x, BigFloat(160), 8)
+    # at rtol = 1 each c₁ equals its bound and counts as zero, so R(∞) = 1; just below, neither
+    # does, and R(∞) = (3/4) / (-1/4)
+    @test isvalue(stability_at_infinity(θmethod(RB, 1 // 4); rtol = 1), RB(1))
+    @test isvalue(stability_at_infinity(θmethod(RB, 1 // 4); rtol = 1 - r), RB(-3))
+    # pade_type and islstable read the degrees at their rtol: at rtol = 1 the coefficient c₁ of
+    # P = 1 + z of explicit Euler and of Q = 1 - z of implicit Euler counts as zero, so explicit
+    # Euler, of linear order 1, has the degrees (0, 0), and implicit Euler has deg P = deg Q
+    @test pade_type(TableauExplicitEuler(RB); rtol = 1) === nothing
+    @test pade_type(TableauExplicitEuler(RB); rtol = 1 - r) === (1, 0)
+    @test islstable(TableauImplicitEuler(RB); rtol = 1) === false
+    @test islstable(TableauImplicitEuler(RB); rtol = 1 - r) === true
 
     # a product: Σ (aₓᵢ e_yⱼ + eₓᵢ a_yⱼ + rtol aₓᵢ a_yⱼ) over i + j = k, in exact arithmetic
     x = B(RB[1, 2], RB[1, 2], RB[0, 1 // 10])
@@ -492,11 +578,11 @@ end
     @test D.v == [1, -3, 2]
     @test D.e == [0, 9 * r, 53 * r / 2]
 
-    # |p(iy)|² is even in y: its odd coefficients are exactly zero, also where the product
-    # p(z) p(-z) holds round-off in them
+    # |p(iy)|² is even in y: its odd coefficients and their bounds are exactly zero. The
+    # polynomials are exact, so the product adds no bound for its own arithmetic: rtol = 0
     for tab in TableauList, p in RungeKutta._bounded_stability_function(tab(Float64), rtol)
 
-        E = RungeKutta._abs2_on_imaginary_axis(p, rtol)
+        E = RungeKutta._abs2_on_imaginary_axis(p, 0)
         @test all(iszero, E.v[2:2:end]) && all(iszero, E.e[2:2:end])
     end
 
