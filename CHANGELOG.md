@@ -4,7 +4,7 @@ All notable changes to RungeKutta.jl are documented here. Versions follow
 [semantic versioning](https://semver.org) as it applies to Julia's `0.x` series, where a
 change to the minor version may break compatibility.
 
-## Unreleased
+## v0.7.0
 
 ### Breaking
 
@@ -176,7 +176,8 @@ change to the minor version may break compatibility.
   description of `symtype()` in `test/helpers/symtype.jl` is a comment and no longer a docstring,
   because the docstring after `import SymPyPythonCall` was slow to load: every test file that
   includes the helper loads faster, and `test/tableaus/gauss.jl` runs in 47 s cold in place of
-  89 s, at a load average of 9.5 to 11.8. This removes K43.
+  89 s, at a load average of 9.5 to 11.8. This removes K43, the run time of
+  `test/tableaus/lobatto.jl` above the 60 s limit of a `core` file.
 - The "Diagnostics" section of the README lists the order, stability, plot, symmetry and
   symplecticity functions and links to the documentation, in place of the five functions it listed;
   the docstring of `imaginary_stability_interval` for a `PartitionedTableau` says that `M(ν)` acts
