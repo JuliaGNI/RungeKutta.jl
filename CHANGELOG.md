@@ -29,9 +29,13 @@ change to the minor version may break compatibility.
   or infinite throws an `ArgumentError`. `isalgebraicallystable`, `imaginary_stability_interval`
   of a `PartitionedTableau` and the order diagnostics keep `16 * eps(T)`. In `Float16` and
   `Float32`, R(∞) of Gauss, Lobatto IIIA, Radau IIA, Lobatto IIIC and Lobatto III up to 8 stages
-  is right. No test result in `Float64`, `BigFloat` or a rational type changes; values can move
-  at round-off level, such as R(∞) in `Float64` by a few ulp and the real stability interval of
-  `TableauRK5(Float64)` to the exact value. R(∞) of an integer tableau is a `Float64` in
+  is right. No test result of a tabulated tableau in `Float64`, `BigFloat` or a rational type
+  changes; values can move at round-off level, such as R(∞) in `Float64` by a few ulp and the
+  real stability interval of `TableauRK5(Float64)` to the exact value. `rtol` bounds a relative
+  change of each stored entry, so no `rtol` below `√2 - 1` covers an absolute shift of a zero
+  entry of `A - 𝟙bᵀ`: for `TableauRadauIIA(BigFloat, 2)` with `a[2, :] .+= [δ, -δ]`,
+  `δ = 1e-70`, at `rtol = 1e-60`, 0.7.0 gave R(∞) = 0 and L-stability, and the route gives
+  R(∞) ≈ `4.0e-70` and no L-stability (K46). R(∞) of an integer tableau is a `Float64` in
   every case; 0.7.0 returned a zero as an `Int`. A call is slower: R(∞) of
   `TableauLobattoIIIC(Float64, 6)` takes 1.5 ms, where 0.7.0 takes 1.4 µs (warm, Julia 1.13.4).
 - `TableauLobattoIIIĀ`, `TableauLobattoIIIB̄`, `TableauLobattoIIIC̄` and `TableauLobattoIIIĒ`
