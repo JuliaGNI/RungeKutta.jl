@@ -340,13 +340,38 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         a = Matrix(r2.a)
         a[2, :] .+= [δ, -δ]
         pr2 = Tableau{BigFloat}(:RadauIIA, 3, a, r2.b, r2.c)
-        @test agree(FP.method_record(pr2; rtol), FP.method_record(r2; rtol))
-        # on the route, R(∞) is exactly zero, as for the unperturbed tableau
-        @test FP.method_record(pr2; rtol).rinf == 0
-        @test FP.number_cell(FP.method_record(pr2; rtol).rinf) == "0"
+        # the shift moves the zero last row of A - 𝟙bᵀ; the bound of a coefficient of P allows
+        # each entry of A - 𝟙bᵀ a change of rtol times its magnitude only, so no rtol below
+        # √2 - 1 covers it (K46), and R(∞) and L-stability see it at rtol = 1e-60 too
+        r = FP.method_record(pr2; rtol)
+        @test isapprox(Float64(r.rinf), 4.0e-70; rtol = 0.05)
+        @test r.lstable == false
         r = FP.method_record(pr2)
         @test isapprox(Float64(r.rinf), 4.0e-70; rtol = 0.05)
         @test (r.lstable, r.stiffly) == (false, false)
+
+        # det A = 0 by a cancellation among nonzero entries of A: a relative change of a[1, 1]
+        # by 1e-70 lies within the bound of the leading coefficient of Q at rtol = 1e-60
+        ac = BigFloat[1//2 1//4; 1//4 1//8]
+        bc = BigFloat[1 // 2, 1 // 2]
+        c0 = Tableau{BigFloat}(:cancel, 1, ac, bc, vec(sum(ac; dims = 2)))
+        ac1 = copy(ac)
+        ac1[1, 1] *= 1 + δ
+        c1 = Tableau{BigFloat}(:cancel, 1, ac1, bc, c0.c)
+        @test agree(FP.method_record(c1; rtol), FP.method_record(c0; rtol))
+        @test FP.method_record(c1; rtol).rinf == Inf
+        @test isapprox(Float64(FP.method_record(c1).rinf), -1.0e70; rtol = 0.05)
+
+        # a relative change of a[1, 1] of Radau IIA(2) by -1e-70: A- and L-stability turn on it
+        # at the default tolerance, and not at rtol = 1e-60
+        a1 = Matrix(r2.a)
+        a1[1, 1] *= 1 - δ
+        qr2 = Tableau{BigFloat}(:RadauIIA, 3, a1, r2.b, r2.c)
+        @test agree(FP.method_record(qr2; rtol), FP.method_record(r2; rtol))
+        r = FP.method_record(qr2; rtol)
+        @test (r.astable, r.lstable) == (true, true)
+        r = FP.method_record(qr2)
+        @test (r.astable, r.lstable) == (false, false)
 
         g1p = Tableau{BigFloat}(:g1p, 2, [1 / 2 - δ;;], [1], [1 / 2])
         g1 = Tableau{BigFloat}(:g1p, 2, [big(1) / 2;;], [1], [1 / 2])

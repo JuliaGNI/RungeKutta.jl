@@ -436,8 +436,13 @@ fixed; the fix goes in `CHANGELOG.md`.
   `P`, `M = A - 𝟙bᵀ` is computed from the stored entries, and the difference cancels: of the 25
   entries of `M` of `TableauRadauIIA(Float16, 5)`, 6 differ from those of the `BigFloat` tableau
   by more than `eps(Float16)` times their magnitude (the true last row is zero). `P`'s `c₁` then
-  differs from the true one by `2.31e-4`, within its bound `4.34e-4` at `rtol = eps(Float16)`;
-  no wrong decision from this is known.
+  differs from the true one by `2.31e-4`, within its bound `4.34e-4` at `rtol = eps(Float16)`.
+  An absolute change of a zero entry of `A - 𝟙bᵀ` lies outside `B_k` at every `rtol` below
+  `√2 - 1`: in a stiffly accurate tableau whose last row of `a` moves off `b`, such as
+  `TableauRadauIIA(BigFloat, 2)` with `a[2, :] .+= [δ, -δ]`, `δ = 1e-70`, `P`'s `c₂` is `2δ/3`
+  and its bound `((1 + rtol)^2 - 1) · 2δ/3`, so at `rtol = 1e-60` R(∞) is `4.0e-70`, not 0, and
+  `islstable` is `false`; the testset "the tolerance reaches every call" in
+  `docs/test/families.jl` asserts it.
 - **kind:** defect
 - **found:** 2026-12-01; the entry model `Δ = rtol · |M|` for `P`, as the spec of the zero count
   of the stability function decides it

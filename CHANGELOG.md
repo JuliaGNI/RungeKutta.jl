@@ -31,7 +31,7 @@ change to the minor version may break compatibility.
   `Float32`, R(∞) of Gauss, Lobatto IIIA, Radau IIA, Lobatto IIIC and Lobatto III up to 8 stages
   is right. No test result in `Float64`, `BigFloat` or a rational type changes; values can move
   at round-off level, such as R(∞) in `Float64` by a few ulp and the real stability interval of
-  `TableauRK5(Float64)` to the exact value (K11). R(∞) of an integer tableau is a `Float64` in
+  `TableauRK5(Float64)` to the exact value. R(∞) of an integer tableau is a `Float64` in
   every case; 0.7.0 returned a zero as an `Int`. A call is slower: R(∞) of
   `TableauLobattoIIIC(Float64, 6)` takes 1.5 ms, where 0.7.0 takes 1.4 µs (warm, Julia 1.13.4).
 - `TableauLobattoIIIĀ`, `TableauLobattoIIIB̄`, `TableauLobattoIIIC̄` and `TableauLobattoIIIĒ`
