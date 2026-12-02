@@ -16,7 +16,8 @@ change to the minor version may break compatibility.
   `rtol · m`, with `m` the largest magnitude of a coefficient; the leading coefficients of these
   stability functions are smaller, so both dropped and R(∞) was the quotient of the next pair.
   The same tolerance gave `linear_order(TableauRadauIIA(Float16, 2))` as 4, where the linear
-  order is 3.
+  order is 3, and `imaginary_stability_interval` of `TableauLobattoIII(Float16, 5)` and
+  `TableauLobattoIIIC̄(Float16, 5)` as `Inf`, where it is 0.
 - `stability_at_infinity`, `linear_order`, `pade_type`, `isastable`, `islstable`,
   `real_stability_interval` and `imaginary_stability_interval` of a `Tableau` compute `P`, `Q`
   and the residuals of the linear order exactly, in `Rational{BigInt}`, from the stored entries
