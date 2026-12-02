@@ -345,7 +345,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         # √2 - 1 covers it (K46), and R(∞) and L-stability see it at rtol = 1e-60 too
         r = FP.method_record(pr2; rtol)
         @test isapprox(Float64(r.rinf), 4.0e-70; rtol = 0.05)
-        @test r.lstable == false
+        @test !r.lstable
         r = FP.method_record(pr2)
         @test isapprox(Float64(r.rinf), 4.0e-70; rtol = 0.05)
         @test (r.lstable, r.stiffly) == (false, false)
