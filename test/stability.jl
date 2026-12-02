@@ -535,6 +535,12 @@ end
     x64 = 27.21416226800716
     @test x isa Float16
     @test abs(x - x64) <= sqrt(eps(Float16)) * x64
+    # at 16eps(Float16), the imaginary interval of Lobatto III(5) and IIIC̄(5) is Inf; at the
+    # default it is 0, as for the Float64 tableau
+    for family in (TableauLobattoIII, TableauLobattoIIIC̄)
+        @test imaginary_stability_interval(family(Float16, 5)) === zero(Float16)
+        @test imaginary_stability_interval(family(Float64, 5)) === 0.0
+    end
 
     # the residual of the rounded weights at k = 1 ends the linear order of Radau IIA(2) at 3,
     # its true order; a bound with a global scale passes k = 4 too
@@ -573,6 +579,15 @@ end
     # for M = [1 1; 1 1] at rtol = 1/2, entries in M (1 ± 1/2) change c₂ = det M = 0 by at most
     # (3/2)² - (1/2)² = 2, within the bound ((3/2)² - 1) per(|M|) = 5/2
     @test RungeKutta._entry_bounds(ones(RB, 2, 2), RB(1 // 2))[3] == 5 // 2
+    # for a 6 × 6 matrix with entries of both signs and seven zeros, the sums of the principal
+    # permanents against a sum, over every index set, of the permanent by cofactor expansion
+    W = RB[iszero((i + j) % 5) ? 0 : (-1)^(i * j) * (2i + j^2) // (i + 3j)
+           for i in 1:6, j in 1:6]
+    per(X) = isempty(X) ? one(RB) :
+             sum(X[1, j] * per(X[2:end, setdiff(axes(X, 2), j)]) for j in axes(X, 2))
+    sets = [filter(i -> isodd(m >> (i - 1)), 1:6) for m in 0:63]
+    σ = [sum(per(abs.(W[S, S])) for S in sets if length(S) == k) for k in 1:6]
+    @test RungeKutta._entry_bounds(W, RB(r)) == [0; [((1 + r)^k - 1) * σ[k] for k in 1:6]]
     # the residual bound of the linear order, rtol k |b|ᵀ |A|^(k-1) 𝟙: with b = [1/2, 1/2] and
     # A = [1 -1; 1 1/25], the residual at k = 2 is bᵀA𝟙 - 1/2 = 1/50 = 2 rtol at rtol = 1/100, and
     # its bound 2 rtol (1 + 13/25) = 3.04 rtol; at rtol/2 the bound is 1.52 rtol. The residual at

@@ -160,24 +160,27 @@ end
 # k entries changes by at most ((1 + rtol)^k - 1) times its magnitude, and the magnitudes sum to
 # σ_k. The σ_k are the coefficients of per(I + z |M|), which the loop computes row by row over
 # the sets of columns that the rows so far take: row i takes its own column with the entry 1 of
-# I, or a column j with z |M_ij|.
+# I, or a column j with z |M_ij|. A layer holds the sets of i - 1 columns that the first i - 1
+# rows take, each with its polynomial of degree at most i - 1. The loop holds one layer and the
+# next, so the memory grows as binomial(s, s ÷ 2) s and the exact operations as 2^s s².
 function _entry_bounds(M::Matrix{_Exact}, rtol::_Exact)
     s = size(M, 1)
     W = abs.(M)
-    f = [zeros(_Exact, s + 1) for _ in 1:(2 ^ s)]
-    f[1][1] = 1
-    for mask in 0:(2 ^ s - 2)
-        i = count_ones(mask) + 1
-        p = f[mask + 1]
-        for j in 1:s
-            bit = 1 << (j - 1)
-            iszero(mask & bit) || continue
-            q = f[(mask | bit) + 1]
-            j == i && (q .+= p)
-            iszero(W[i, j]) || (q[2:end] .+= W[i, j] .* p[1:(end - 1)])
+    layer = Dict(0 => [one(_Exact)])
+    for i in 1:s
+        next = Dict{Int, Vector{_Exact}}()
+        for (mask, p) in layer
+            for j in 1:s
+                bit = 1 << (j - 1)
+                iszero(mask & bit) || continue
+                q = get!(() -> zeros(_Exact, i + 1), next, mask | bit)
+                j == i && (q[1:i] .+= p)
+                iszero(W[i, j]) || (q[2:end] .+= W[i, j] .* p)
+            end
         end
+        layer = next
     end
-    σ = f[end]
+    σ = layer[(1 << s) - 1]
     return [k == 0 ? zero(_Exact) : ((1 + rtol)^k - 1) * σ[k + 1] for k in 0:s]
 end
 
