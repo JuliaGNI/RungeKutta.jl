@@ -153,12 +153,11 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **location:** `src/stability.jl:473`
 - **evidence:** for a nonzero `rtol`, a sign change ends an interval only where the polynomial
   falls below the bound of its change at the midpoint between that root and the next. An
-  excursion below the bound away from the midpoint is not seen. With
-  `Tableau{Float64}(:rk, 1, [0 0; 1 0], [8/9, 1/9], [0, 1])`,
-  `real_stability_interval(tab; rtol = 1/700)` was `8.999999999999996` in 0.7.0, which computed
-  `P` and `Q` in `Float64`, and `3.0` at the default `rtol`. With `P` and `Q` computed exactly
-  from the stored entries, it is `3.0000000000000004` at `rtol = 1/700` and at the default
-  `rtol`, and no tableau that shows the miss on that route is known.
+  excursion below the bound away from the midpoint is not seen. No tableau that shows the miss is
+  known for the intervals of a `Tableau`, which compute `P` and `Q` exactly from the stored
+  entries: with `Tableau{Float64}(:rk, 1, [0 0; 1 0], [8/9, 1/9], [0, 1])`,
+  `real_stability_interval(tab; rtol = 1/700)` and `real_stability_interval(tab)` are both
+  `3.0000000000000004`.
 - **kind:** not verified
 - **found:** #59, the decided rule on the zero counts of the floating-point decisions
 

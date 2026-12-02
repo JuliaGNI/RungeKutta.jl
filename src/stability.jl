@@ -193,8 +193,8 @@ function _zero_counted(c::Vector{_Exact}, e::Vector{_Exact})
 end
 
 # P and Q of `tab`, computed exactly from the stored entries, after the zero count and with their
-# bounds for a relative change rtol of each entry of `a` and `b`, as `_BoundedPoly`s of
-# `Rational{BigInt}`.
+# bounds for a relative change rtol of each entry of M = A - 𝟙bᵀ and of M = A, as `_BoundedPoly`s
+# of `Rational{BigInt}`.
 function _bounded_stability_function(tab::Tableau, rtol)
     r = _exact_rtol(rtol)
     A, b = _exact_entries(tab)
@@ -526,7 +526,8 @@ condition, so that such a tableau is not called A-stable.
 ``P`` and ``Q`` are computed exactly, in `Rational{BigInt}`, from the stored entries of `a` and
 `b`, with the exact zero count of [`stability_at_infinity`](@ref): each coefficient of degree
 ``k ≥ 1`` that is not zero after the count carries the bound ``B_k`` on its change when every
-entry of ``A`` and ``b`` changes by a relative `rtol`, and the constant and a zero carry 0. The
+entry of ``M`` changes by a relative `rtol`, with ``M = A - 𝟙 b^T`` for ``P`` and ``M = A`` for
+``Q``, and the constant and a zero carry 0. The
 exact products and sums that make ``E`` carry these bounds on, to first order, and a coefficient
 of ``E`` counts as zero when its magnitude is at most its bound. Both conditions are then decided
 exactly. The default `rtol` is `eps(T)` for a floating-point `T` and `0` for a rational one,

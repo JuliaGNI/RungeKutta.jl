@@ -39,10 +39,11 @@ change to the minor version may break compatibility.
   every case; 0.7.0 returned a zero as an `Int`. A call is slower: R(∞) of
   `TableauLobattoIIIC(Float64, 6)` takes 1.5 ms, where 0.7.0 takes 1.4 µs (warm, Julia 1.13.4).
 - `TableauLobattoIIIĀ`, `TableauLobattoIIIB̄`, `TableauLobattoIIIC̄` and `TableauLobattoIIIĒ`
-  store an exact zero where their true coefficient is zero. In 0.7.0, IIIĀ held values of about
-  `1e-155` to `1e-151` in its last column and IIIB̄ in its first row for 3 or more stages, in
-  `Float64`, `BigFloat` and `Rational{BigInt}`, and so did IIIC̄ in its last column and, for an
-  odd number of stages, in `a[s, 1]`, and IIIĒ in `a[1, s]`. The coefficient functions of
+  store an exact zero where their true coefficient is zero. In 0.7.0, IIIĀ held nonzero values in
+  its last column and IIIB̄ in its first row for 3 or more stages, in `Float64`, `BigFloat` and
+  `Rational{BigInt}`, of magnitude up to about `6e-155` with 3 stages, `3e-150` with 10 and
+  `3e-146` with 16, and so did IIIC̄ in its last column and, for an odd number of stages from 5
+  on, in `a[s, 1]`, and IIIĒ in `a[1, s]`. The coefficient functions of
   Lobatto IIIA, IIIB and IIIC solved their rows to working precision only; they now store the
   last row `b` of IIIA and IIIC, the first column `b₁` of IIIB and the entry
   `a[1, s] = (-1)^(s+1) b_s` of IIIC from the weights, and the symplectic conjugates of these
