@@ -162,9 +162,11 @@ end
 # the sets of columns that the rows so far take: row i takes its own column with the entry 1 of
 # I, or a column j with z |M_ij|. A layer holds the sets of i - 1 columns that the first i - 1
 # rows take, each with its polynomial of degree at most i - 1. The loop holds one layer and the
-# next, so the memory grows as binomial(s, s ÷ 2) s and the exact operations as 2^s s².
+# next, so for rtol > 0 the memory grows as binomial(s, s ÷ 2) s and the exact operations as
+# 2^s s². For rtol = 0 every bound is 0, and the function returns them without the loop.
 function _entry_bounds(M::Matrix{_Exact}, rtol::_Exact)
     s = size(M, 1)
+    iszero(rtol) && return zeros(_Exact, s + 1)
     W = abs.(M)
     layer = Dict(0 => [one(_Exact)])
     for i in 1:s

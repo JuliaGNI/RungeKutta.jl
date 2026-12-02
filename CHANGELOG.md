@@ -39,8 +39,9 @@ change to the minor version may break compatibility.
   R(∞) ≈ `4.0e-70` and no L-stability (K46). R(∞) of an integer tableau is a `Float64` in
   every case; 0.7.0 returned a zero as an `Int`. A call is slower: R(∞) of
   `TableauLobattoIIIC(Float64, 6)` takes 1.5 ms, where 0.7.0 takes 1.4 µs (warm, Julia 1.13.4).
-  The time grows exponentially with the number of stages: R(∞) of `TableauGauss(Float64, s)`
-  takes 31 ms with 10 stages and 6.7 s, with 6.4 GiB allocated, with 16 (K48).
+  For `rtol > 0`, the time grows exponentially with the number of stages: R(∞) of
+  `TableauGauss(Float64, s)` takes 31 ms with 10 stages and 6.7 s, with 6.4 GiB allocated, with
+  16 (K48). At `rtol = 0`, the default of a rational `T`, it does not.
 - `TableauLobattoIIIĀ`, `TableauLobattoIIIB̄`, `TableauLobattoIIIC̄` and `TableauLobattoIIIĒ`
   store an exact zero where their true coefficient is zero. In 0.7.0, IIIĀ held nonzero values in
   its last column and IIIB̄ in its first row for 3 or more stages, in `Float64`, `BigFloat` and

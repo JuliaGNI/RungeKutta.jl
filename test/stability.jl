@@ -588,6 +588,32 @@ end
     sets = [filter(i -> isodd(m >> (i - 1)), 1:6) for m in 0:63]
     σ = [sum(per(abs.(W[S, S])) for S in sets if length(S) == k) for k in 1:6]
     @test RungeKutta._entry_bounds(W, RB(r)) == [0; [((1 + r)^k - 1) * σ[k] for k in 1:6]]
+    # at rtol = 0 every bound ((1 + 0)ᵏ - 1) σ_k is 0, the default of a rational tableau: only an
+    # exact zero counts as zero. RK4 has P = 1 + z + z²/2 + z³/6 + z⁴/24 and Q = 1; the θ-method,
+    # θ = 1/4, has P = 1 + 3z/4 and Q = 1 - z/4, with the exact zeros c₂ = 0.
+    e0 = RungeKutta._entry_bounds(W, zero(RB))
+    @test e0 == zeros(RB, 7) && e0 isa Vector{RB}
+    # and the sums of the permanents are not computed: from 4 to 12 stages the zero bounds add
+    # about 130 bytes, where the sums over the 2¹² column sets of a 12 × 12 matrix allocate 100 MiB
+    allocations(f::F, a::A) where {F, A} = (f(a); @allocated f(a))
+    zero_bounds(M) = RungeKutta._entry_bounds(M, zero(RB))
+    @test allocations(zero_bounds, ones(RB, 12, 12)) -
+          allocations(zero_bounds, ones(RB, 4, 4)) <
+          2^14
+    @test allocations(collect, 1:4) > 0
+    P, Q = RungeKutta._bounded_stability_function(TableauRK416(RB), 0)
+    @test P.v == [1, 1, 1 // 2, 1 // 6, 1 // 24] && Q.v == [1, 0, 0, 0, 0]
+    @test iszero(P.e) && iszero(Q.e) && P.e isa Vector{RB} && Q.e isa Vector{RB}
+    @test RungeKutta._stability_degrees(TableauRK416(RB), 0) === (4, 0)
+    @test stability_at_infinity(TableauRK416(RB)) == 1 // 0
+    @test linear_order(TableauRK416(RB)) === 4
+    P, Q = RungeKutta._bounded_stability_function(θmethod(RB, 1 // 4), 0)
+    @test P.v == [1, 3 // 4, 0] && Q.v == [1, -1 // 4, 0]
+    @test iszero(P.e) && iszero(Q.e)
+    @test RungeKutta._stability_degrees(θmethod(RB, 1 // 4), 0) === (1, 1)
+    @test stability_at_infinity(θmethod(RB, 1 // 4)) == -3
+    @test isastable(θmethod(RB, 1 // 4)) === false &&
+          islstable(θmethod(RB, 1 // 4)) === false
     # the residual bound of the linear order, rtol k |b|ᵀ |A|^(k-1) 𝟙: with b = [1/2, 1/2] and
     # A = [1 -1; 1 1/25], the residual at k = 2 is bᵀA𝟙 - 1/2 = 1/50 = 2 rtol at rtol = 1/100, and
     # its bound 2 rtol (1 + 13/25) = 3.04 rtol; at rtol/2 the bound is 1.52 rtol. The residual at
