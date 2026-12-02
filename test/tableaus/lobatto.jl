@@ -463,3 +463,29 @@ _test_lobatto_precision()
         end
     end
 end
+
+# The structural identities of Lobatto IIIA (last row b), IIIB (first column b₁) and IIIC (last
+# row b) hold exactly in the coefficients, so that the symplectic conjugates store an exact zero
+# where their true coefficient is zero: IIIĀ, the conjugate of IIIA, in its last column, IIIB̄ in
+# its first row, IIIC̄ in its last column, its first row and, for an odd s, in a[s, 1], and IIIĒ in
+# a[1, s]. IIIC also has a[1, s] = (-1)^(s+1) b_s.
+@testset "$(rpad("Exact zeros of the conjugate Lobatto tableaus",80))" begin
+    for T in (Float64, BigFloat)
+        for s in 2:10
+            b = lobatto_legendre_weights(T, s)
+            @test lobatto_a_coefficients(T, s)[s, :] == b
+            @test all(==(b[1]), lobatto_b_coefficients(T, s)[:, 1])
+            @test lobatto_c_coefficients(T, s)[s, :] == b
+            @test lobatto_c_coefficients(T, s)[1, s] == (-1)^(s + 1) * b[s]
+        end
+    end
+    for T in (Float64, BigFloat, Rational{BigInt}), s in 2:10
+
+        @test all(iszero, TableauLobattoIIIĀ(T, s).a[:, s])
+        @test all(iszero, TableauLobattoIIIB̄(T, s).a[1, :])
+        @test all(iszero, TableauLobattoIIIC̄(T, s).a[:, s])
+        @test all(iszero, TableauLobattoIIIC̄(T, s).a[1, :])
+        @test iszero(TableauLobattoIIIC̄(T, s).a[s, 1]) === isodd(s)
+        @test iszero(TableauLobattoIIIĒ(T, s).a[1, s])
+    end
+end

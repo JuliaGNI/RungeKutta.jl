@@ -52,10 +52,12 @@ function _det_coefficients(M::AbstractMatrix{T}) where {T}
     return c
 end
 
-# A polynomial with a first-order bound on its round-off: the coefficients `v`, the sums `a` of
-# the magnitudes of the terms that make each one, and the bounds `e` on their errors. A sum adds
-# the bounds, a factor c scales them by |c|, and the coefficient k of a product p q has the bound
-# Σ_{i+j=k} (aₚᵢ e_qⱼ + eₚᵢ a_qⱼ + rtol aₚᵢ a_qⱼ). With rtol = 0, every bound is 0.
+# A polynomial with a bound on its error: the coefficients `v`, the sums `a` of the magnitudes
+# of the terms that make each one, and the bounds `e` on their errors, the round-off of a
+# computation in floating point or the change of exact coefficients when the entries of a tableau
+# change. A sum adds the bounds, a factor c scales them by |c|, and the coefficient k of a
+# product p q has the first-order bound Σ_{i+j=k} (aₚᵢ e_qⱼ + eₚᵢ a_qⱼ + rtol aₚᵢ a_qⱼ), whose
+# last term is the round-off of the product: rtol = 0 for an exact product.
 struct _BoundedPoly{T}
     v::Vector{T}
     a::Vector{T}
@@ -114,7 +116,8 @@ The coefficients come from the Faddeev–LeVerrier recursion, which uses the rin
 the division by an integer only. They are exact for a rational element type such as
 `Rational{BigInt}` and for a symbolic one, and carry the round-off of that recursion for a
 floating-point one. No coefficient is trimmed: a coefficient that is zero in exact arithmetic can
-hold round-off, and the functions that read degrees count it as zero with their keyword `rtol`.
+hold round-off. The functions that read degrees do not read these coefficients: they compute
+``P`` and ``Q`` exactly from the stored entries, as [`stability_at_infinity`](@ref) states.
 
 Throws an `ArgumentError` when a coefficient of `a` or `b` is not finite.
 """
@@ -127,52 +130,132 @@ function stability_function(tab::Tableau{T}) where {T}
     return StabilityFunction{T}(P, Q)
 end
 
-# The default relative tolerance `rtol` of every decision: none for an exact element type.
+# The default relative tolerance `rtol` of the decisions that compute in the element type of the
+# tableau: none for an exact element type.
 _default_rtol(::Type{T}) where {T <: AbstractFloat} = 16 * eps(T)
 _default_rtol(::Type{<:Real}) = 0
 
-# The coefficients of P and Q with each one of degree 1 or more and of magnitude at most rtol · m
-# set to zero, where m is the largest magnitude of a coefficient of P and Q; and m. The constant
-# coefficients P(0) = Q(0) = 1 are exact and never count as zero.
-function _zero_counted(R::StabilityFunction, rtol)
-    m = max(maximum(abs, R.P), maximum(abs, R.Q))
-    counted(p) = [k > 1 && abs(c) <= rtol * m ? zero(c) : c for (k, c) in enumerate(p)]
-    return counted(R.P), counted(R.Q), m
+# The default relative change `rtol` of each stored entry of `a` and `b` for the decisions that
+# read the stability function exactly from those entries: none for an exact element type.
+_default_entry_rtol(::Type{T}) where {T <: AbstractFloat} = eps(T)
+_default_entry_rtol(::Type{<:Real}) = 0
+
+# A relative change `rtol` of the stored entries, converted exactly to `Rational{BigInt}`.
+function _exact_rtol(rtol)
+    isfinite(rtol) && rtol >= 0 ||
+        throw(ArgumentError("rtol must be finite and nonnegative, got $rtol"))
+    return _Exact(rtol)
 end
 
-# P and Q of `tab` after the zero count, with their bounds: rtol · m on each coefficient that is
-# not zero after the count, other than the constant; 0 on the constant and on a zero.
+# The stored entries of `a` and `b`, exact in `Rational{BigInt}`; the field type of `a` is abstract.
+function _exact_entries(tab::Tableau)
+    _check_finite(tab)
+    return Matrix{_Exact}(tab.a)::Matrix{_Exact}, Vector{_Exact}(tab.b)
+end
+
+# The bounds B_k on the change of the coefficients c_k of det(I - z M) when every entry of M
+# changes by at most rtol |M|: B_0 = 0 and B_k = ((1 + rtol)^k - 1) σ_k, with σ_k the sum of the
+# permanents of the k × k principal submatrices of |M|. The coefficient c_k is (-1)^k times the
+# sum of the k × k principal minors, each a sum of k! signed products of k entries; a product of
+# k entries changes by at most ((1 + rtol)^k - 1) times its magnitude, and the magnitudes sum to
+# σ_k. The σ_k are the coefficients of per(I + z |M|), which the loop computes row by row over
+# the sets of columns that the rows so far take: row i takes its own column with the entry 1 of
+# I, or a column j with z |M_ij|. A layer holds the sets of i - 1 columns that the first i - 1
+# rows take, each with its polynomial of degree at most i - 1. The loop holds one layer and the
+# next, so for rtol > 0 the memory grows as binomial(s, s ÷ 2) s and the exact operations as
+# 2^s s². For rtol = 0 every bound is 0, and the function returns them without the loop.
+function _entry_bounds(M::Matrix{_Exact}, rtol::_Exact)
+    s = size(M, 1)
+    iszero(rtol) && return zeros(_Exact, s + 1)
+    W = abs.(M)
+    layer = Dict(0 => [one(_Exact)])
+    for i in 1:s
+        next = Dict{Int, Vector{_Exact}}()
+        for (mask, p) in layer
+            for j in 1:s
+                bit = 1 << (j - 1)
+                iszero(mask & bit) || continue
+                q = get!(() -> zeros(_Exact, i + 1), next, mask | bit)
+                j == i && (q[1:i] .+= p)
+                iszero(W[i, j]) || (q[2:end] .+= W[i, j] .* p)
+            end
+        end
+        layer = next
+    end
+    σ = layer[(1 << s) - 1]
+    return [k == 0 ? zero(_Exact) : ((1 + rtol)^k - 1) * σ[k + 1] for k in 0:s]
+end
+
+# The polynomial with the coefficients c after the zero count, with its bounds: a coefficient of
+# degree 1 or more counts as zero when |c_k| ≤ e_k, with e_k its bound from `_entry_bounds`; the
+# constant is exact and never counts as zero. The bound is e_k on each coefficient that is not
+# zero after the count, other than the constant, and 0 on the constant and on a zero.
+function _zero_counted(c::Vector{_Exact}, e::Vector{_Exact})
+    v = [k > 1 && abs(ck) <= ek ? zero(_Exact) : ck
+         for (k, (ck, ek)) in enumerate(zip(c, e))]
+    t = [k == 1 || iszero(vk) ? zero(_Exact) : ek for (k, (vk, ek)) in enumerate(zip(v, e))]
+    return _BoundedPoly(v, abs.(v), t)
+end
+
+# P and Q of `tab`, computed exactly from the stored entries, after the zero count and with their
+# bounds for a relative change rtol of each entry of M = A - 𝟙bᵀ and of M = A, as `_BoundedPoly`s
+# of `Rational{BigInt}`.
 function _bounded_stability_function(tab::Tableau, rtol)
-    P, Q, m = _zero_counted(stability_function(tab), rtol)
-    bounded(p) = _BoundedPoly(p, abs.(p),
-        [k == 1 || iszero(c) ? zero(c) : oftype(c, rtol * m) for (k, c) in enumerate(p)])
-    return bounded(P), bounded(Q)
+    r = _exact_rtol(rtol)
+    A, b = _exact_entries(tab)
+    M = A - ones(_Exact, tab.s) * transpose(b)
+    P = _zero_counted(_det_coefficients(M), _entry_bounds(M, r))
+    Q = _zero_counted(_det_coefficients(A), _entry_bounds(A, r))
+    return P, Q
 end
 
 # The degree of a polynomial whose constant coefficient is not zero.
 _degree(p) = findlast(!iszero, p) - 1
 
+# (deg P, deg Q) of `tab` after the zero count of `_bounded_stability_function`.
+function _stability_degrees(tab::Tableau, rtol)
+    P, Q = _bounded_stability_function(tab, rtol)
+    return _degree(P.v), _degree(Q.v)
+end
+
 """
     stability_at_infinity(tab::Tableau{T}; rtol)
 
 Return ``R(∞)``, the limit of the stability function ``R(z) = P(z)/Q(z)`` of `tab` as
-``|z| → ∞``, of type `T`: the quotient of the leading coefficients of ``P`` and ``Q`` where their
-degrees are equal, `zero(T)` where ``\\deg P < \\deg Q``, and the positive infinity of `T` where
-``\\deg P > \\deg Q`` (`1//0` for a rational `T`). It is computed from the coefficients of
-[`stability_function`](@ref), and does not read the field `R∞` of `tab`.
+``|z| → ∞``, of the type `F` of `one(T) / one(T)`, which is `T` for a floating-point or rational
+`T`: the quotient of the leading coefficients of ``P`` and ``Q`` where their degrees are equal,
+`zero(F)` where ``\\deg P < \\deg Q``, and the positive infinity of `F` where
+``\\deg P > \\deg Q`` (`1//0` for a rational `T`). It does not read the field `R∞` of `tab`.
 
-The degrees follow from a zero count: a coefficient ``c`` of ``P`` or ``Q`` of degree 1 or more
-counts as zero when ``|c| ≤ \\mathrm{rtol} \\cdot m``, with ``m`` the largest magnitude of a
-coefficient of ``P`` and ``Q``; the constant coefficients ``P(0) = Q(0) = 1`` are exact and never
-count as zero. The default `rtol` is `16 * eps(T)` for a floating-point `T` and `0` for a rational
-one.
+The coefficients ``c_k`` of ``P(z) = \\det(I - z M)`` with ``M = A - 𝟙 b^T`` and of
+``Q(z) = \\det(I - z A)`` with ``M = A`` are computed exactly, in `Rational{BigInt}`, from the
+stored entries of `a` and `b`, each converted exactly, by the Faddeev–LeVerrier recursion. Each
+``c_k``, ``k ≥ 1``, has the bound
+
+```math
+B_k = \\left( (1 + \\mathrm{rtol})^k - 1 \\right) \\sum_{|S| = k} \\mathrm{per}(|M_S|)
+```
+
+on its change when every entry of ``M`` changes by at most ``\\mathrm{rtol} \\cdot |M|``,
+computed exactly: the sum runs over the sets ``S`` of ``k`` indices, ``M_S`` is the principal
+submatrix of ``M`` on ``S``, ``\\mathrm{per}`` the permanent and ``|\\cdot|`` taken entrywise.
+The bound holds at every order in `rtol`, and holds no term for arithmetic round-off, because the
+arithmetic is exact. For ``P``, it takes the entries of ``A - 𝟙 b^T`` as computed from the
+stored ones, so a change of `a` and `b` that cancels in the difference can exceed it. The degrees
+follow from a zero count: ``c_k``, ``k ≥ 1``, counts as zero when ``|c_k| ≤ B_k``; the constant
+coefficients ``P(0) = Q(0) = 1`` never count as zero. The default `rtol` is `eps(T)` for a
+floating-point `T`, and `0` for a rational one, where only an exact zero counts as zero; a given
+`rtol` is converted exactly to `Rational{BigInt}`, and one that is negative, `NaN` or infinite
+throws an `ArgumentError`. The quotient of the leading coefficients is returned as `F`.
 """
-function stability_at_infinity(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <: Real}
-    P, Q, _ = _zero_counted(stability_function(tab), rtol)
-    dP, dQ = _degree(P), _degree(Q)
-    dP < dQ && return zero(T)
-    dP > dQ && return one(T) / zero(T)
-    return P[dP + 1] / Q[dQ + 1]
+function stability_at_infinity(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <:
+                                                                                      Real}
+    F = typeof(one(T) / one(T))
+    P, Q = _bounded_stability_function(tab, rtol)
+    dP, dQ = _degree(P.v), _degree(Q.v)
+    dP < dQ && return zero(F)
+    dP > dQ && return one(F) / zero(F)
+    return F(P.v[dP + 1] / Q.v[dQ + 1])
 end
 
 """
@@ -184,25 +267,31 @@ as an approximation of ``\\exp(z)``, and so the order of convergence on a linear
 constant coefficients; the classical order, from the rooted trees, can be lower. It is at most
 ``\\deg P + \\deg Q ≤ 2s``, because a rational ``R`` is not ``\\exp``, so ``k`` runs to ``2s``.
 
-A residual counts as zero when
+The residuals are computed exactly, in `Rational{BigInt}`, from the stored entries of `a` and
+`b`, each converted exactly. A residual counts as zero when
 ``|b^T A^{k-1} 𝟙 - 1/k!| ≤ \\mathrm{rtol} \\cdot k \\cdot |b|^T |A|^{k-1} 𝟙``, with ``|\\cdot|``
-taken entrywise: the first-order bound on the change of ``b^T A^{k-1} 𝟙`` when every entry of
-``A`` and ``b`` changes by a relative `rtol`, which covers the rounding of the stored tableau and
-the round-off of the products. The default `rtol` is `16 * eps(T)` for a floating-point `T` and
-`0` for a rational one, where the test is exact.
+taken entrywise and both sides exact: the first-order bound on the change of
+``b^T A^{k-1} 𝟙`` when every entry of ``A`` and ``b`` changes by a relative `rtol`. The default
+`rtol` is `eps(T)` for a floating-point `T`, and `0` for a rational one, where the test is exact;
+a given `rtol` is converted exactly to `Rational{BigInt}`, and one that is negative, `NaN` or
+infinite throws an `ArgumentError`.
+
+In `Float16` and `Float32`, the result can differ from that of the `Float64` tableau of the same
+constructor: the residual of the rounded entries at a low ``k`` can be larger, relative to its
+bound, than the residual at the true linear order plus one, so that no `rtol` passes the one and
+stops at the other.
 """
-function linear_order(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <: Real}
-    _check_finite(tab)
-    A = Matrix{T}(tab.a)
-    b = Vector{T}(tab.b)
-    v = ones(T, tab.s)
-    w = ones(T, tab.s)
-    kfactorial = one(T)
+function linear_order(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <: Real}
+    r = _exact_rtol(rtol)
+    A, b = _exact_entries(tab)
+    v = ones(_Exact, tab.s)
+    w = ones(_Exact, tab.s)
+    kfactorial = one(BigInt)
     q = 0
     for k in 1:(2 * tab.s)
         kfactorial *= k
-        bound = rtol * k * sum(abs.(b) .* w)
-        abs(sum(b .* v) - inv(kfactorial)) <= bound || break
+        bound = r * k * sum(abs.(b) .* w)
+        abs(sum(b .* v) - 1 // kfactorial) <= bound || break
         q = k
         v = A * v
         w = abs.(A) * w
@@ -217,13 +306,17 @@ Return `(deg P, deg Q)` where the stability function ``R = P/Q`` of `tab` is the
 approximation of ``\\exp(z)`` of that type, that is where the [`linear_order`](@ref) of `tab`
 equals ``\\deg P + \\deg Q``, and `nothing` otherwise. The degrees are `Int`s.
 
-The degrees follow from the zero count of [`stability_at_infinity`](@ref), and the linear order
-from its own residual test, both with the same `rtol`. The default `rtol` is `16 * eps(T)` for a
-floating-point `T` and `0` for a rational one.
+The degrees follow from the exact zero count of [`stability_at_infinity`](@ref), with the bound
+``B_k`` of each coefficient for a relative change `rtol` of each stored entry of `a` and `b`, and
+the linear order from the exact residual test of [`linear_order`](@ref), with the bound
+``\\mathrm{rtol} \\cdot k \\cdot |b|^T |A|^{k-1} 𝟙``; both read the same `rtol`. The default
+`rtol` is `eps(T)` for a floating-point `T` and `0` for a rational one.
+
+In `Float16` and `Float32`, the result can differ from that of the `Float64` tableau of the same
+constructor, because the linear order can (see [`linear_order`](@ref)).
 """
-function pade_type(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <: Real}
-    P, Q, _ = _zero_counted(stability_function(tab), rtol)
-    dP, dQ = _degree(P), _degree(Q)
+function pade_type(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <: Real}
+    dP, dQ = _stability_degrees(tab, rtol)
     return linear_order(tab; rtol) == dP + dQ ? (dP, dQ) : nothing
 end
 
@@ -367,9 +460,9 @@ end
 # The supremum of the r ≥ 0 with f ≥ 0 on [0, r], as F: the first root at which f changes its sign
 # to negative, that is a root of odd multiplicity. Where `touch` is true, a sign change counts only
 # where f, with the factor xʲ of its lowest nonzero coefficient divided out, falls below the bound
-# -Σₖ eₖ xᵏ of its round-off at the midpoint between that root and the next, or is negative beyond
+# -Σₖ eₖ xᵏ of its error at the midpoint between that root and the next, or is negative beyond
 # the last root.
-# A point where f touches zero then does not end the interval when round-off splits it into two
+# A point where f touches zero then does not end the interval when the error splits it into two
 # close roots.
 function _nonnegative_until(f::_BoundedPoly, ::Type{F}; touch = false) where {F}
     g, t = _positive_part(f)
@@ -435,17 +528,22 @@ Together they are sufficient for A-stability, and equivalent to it where ``P`` a
 common zero. A zero of ``Q`` with ``\\mathrm{Re}\\, z ≤ 0`` that ``P`` cancels fails the first
 condition, so that such a tableau is not called A-stable.
 
-Both are exact for a rational `T`. For a floating-point `T`, a coefficient of ``Q`` counts as
-zero by the zero count of [`stability_at_infinity`](@ref), and a coefficient of ``E`` when its
-magnitude is at most a first-order bound on its round-off: each coefficient of ``P`` and ``Q``
-that is not zero after the count, other than the constant, carries ``\\mathrm{rtol} \\cdot m``,
-and the products and sums that make ``E`` carry these bounds on. The decision is then exact for
-the remaining coefficients. The default `rtol` is `16 * eps(T)` for a floating-point `T` and `0`
-for a rational one. Returns a `Bool`.
+``P`` and ``Q`` are computed exactly, in `Rational{BigInt}`, from the stored entries of `a` and
+`b`, with the exact zero count of [`stability_at_infinity`](@ref): each coefficient of degree
+``k ≥ 1`` that is not zero after the count carries the bound ``B_k`` on its change when every
+entry of ``M`` changes by a relative `rtol`, with ``M = A - 𝟙 b^T`` for ``P`` and ``M = A`` for
+``Q``, and the constant and a zero carry 0. The exact products and sums that make ``E`` carry
+these bounds on, to first order, and a coefficient of ``E`` counts as zero when its magnitude is
+at most its bound. Both conditions are then decided exactly. The default `rtol` is `eps(T)` for a
+floating-point `T` and `0` for a rational one, where every bound is 0. Returns a `Bool`.
 """
-function isastable(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <: Real}
-    P, Q = _bounded_stability_function(tab, rtol)
-    E = _bsub(_abs2_on_imaginary_axis(Q, rtol), _abs2_on_imaginary_axis(P, rtol))
+function isastable(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <: Real}
+    return _isastable(_bounded_stability_function(tab, rtol)...)
+end
+
+# The two conditions of `isastable` on the bounded P and Q.
+function _isastable(P::_BoundedPoly, Q::_BoundedPoly)
+    E = _bsub(_abs2_on_imaginary_axis(Q, 0), _abs2_on_imaginary_axis(P, 0))
     return _has_roots_in_right_half_plane_only(Q.v) && _isnonnegative(E)
 end
 
@@ -453,12 +551,14 @@ end
     islstable(tab::Tableau{T}; rtol) where {T <: Real}
 
 Return whether `tab` is L-stable: [`isastable`](@ref) and ``R(∞) = 0``, that is
-``\\deg P < \\deg Q`` by the zero count of [`stability_at_infinity`](@ref). The keyword `rtol`
-is that of both. Returns a `Bool`.
+``\\deg P < \\deg Q`` by the exact zero count of [`stability_at_infinity`](@ref), with the bound
+``B_k`` of each coefficient for a relative change `rtol` of each stored entry of `a` and `b`. The
+keyword `rtol` is that of both; its default is `eps(T)` for a floating-point `T` and `0` for a
+rational one. Returns a `Bool`.
 """
-function islstable(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <: Real}
-    P, Q, _ = _zero_counted(stability_function(tab), rtol)
-    return isastable(tab; rtol) && _degree(P) < _degree(Q)
+function islstable(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <: Real}
+    P, Q = _bounded_stability_function(tab, rtol)
+    return _isastable(P, Q) && _degree(P.v) < _degree(Q.v)
 end
 
 """
@@ -471,22 +571,26 @@ sides does not end the interval.
 It is decided from the coefficients of ``R = P/Q``: the interval ends at the first ``u > 0`` where
 ``Q(-u)^2 - P(-u)^2`` changes its sign to negative, found by a square-free factorisation and a
 Sturm sequence in exact rational arithmetic, and each endpoint is located by bisection to
-the precision of `float(T)`. For a floating-point `T`, the coefficients of ``P`` and ``Q`` are
-counted as zero as in [`stability_at_infinity`](@ref), and a coefficient of
-``Q(-u)^2 - P(-u)^2`` when its magnitude is at most its first-order bound, as in
-[`isastable`](@ref). For a nonzero `rtol`, a root where the polynomial changes its sign then ends
-the interval only where the polynomial, with the factor ``u^j`` of its lowest nonzero coefficient
-divided out, falls below the bound ``-\\sum_k e_k u^k`` of its round-off at the midpoint between
-that root and the next, or is negative beyond the last root, so that a touching point that
-round-off splits into two close roots does not end it. The default `rtol` is `16 * eps(T)` for a
-floating-point `T` and `0` for a rational one, where every decision is exact.
+the precision of `float(T)`. ``P`` and ``Q`` are computed exactly from the stored entries of `a`
+and `b`, with the exact zero count of [`stability_at_infinity`](@ref) and the bound ``B_k`` of
+each coefficient for a relative change `rtol` of each stored entry; a coefficient of
+``Q(-u)^2 - P(-u)^2`` counts as zero when its magnitude is at most the bound that the exact
+products and sums carry on, as in [`isastable`](@ref). For a nonzero `rtol`, a root where the
+polynomial changes its sign then ends the interval only where the polynomial, with the factor
+``u^j`` of its lowest nonzero coefficient divided out, falls below the bound
+``-\\sum_k e_k u^k`` of its change, with ``e_k`` the bound of its coefficient ``k``, at the
+midpoint between that root and the next, or is negative beyond the last root, so that a
+touching point that the change of the entries splits into two close roots does not end it. The
+default `rtol` is `eps(T)` for a floating-point `T` and `0` for a rational one, where every bound
+is 0; one that is negative, `NaN` or infinite throws an `ArgumentError`.
 
 Throws an error where the bisection does not locate an endpoint to the precision of `float(T)`
 in its step budget, such as the endpoint ``2^{-10000}`` of ``R(z) = 1 + 2^{10001} z``.
 """
-function real_stability_interval(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <: Real}
+function real_stability_interval(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <:
+                                                                                        Real}
     P, Q = _breflect.(_bounded_stability_function(tab, rtol))
-    G = _bsub(_bmul(Q, Q, rtol), _bmul(P, P, rtol))
+    G = _bsub(_bmul(Q, Q, 0), _bmul(P, P, 0))
     return _nonnegative_until(G, float(T); touch = !iszero(rtol))
 end
 
@@ -500,12 +604,15 @@ sides does not end the interval, and an interval where ``|R(iy)| > 1`` for every
 
 It is decided from the coefficients of ``R = P/Q``, by the sign of
 ``E(y) = |Q(iy)|^2 - |P(iy)|^2`` on ``y > 0`` as in [`real_stability_interval`](@ref), with the
-same zero count, the same bounds, the same test of a touching point and the same default `rtol`.
+same exact computation of ``P`` and ``Q`` from the stored entries of `a` and `b`, the same zero
+count, the same bounds for a relative change `rtol` of each stored entry, the same test of a
+touching point and the same default `rtol`, `eps(T)` for a floating-point `T` and `0` for a
+rational one.
 """
-function imaginary_stability_interval(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <:
-                                                                                       Real}
+function imaginary_stability_interval(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <:
+                                                                                             Real}
     P, Q = _bounded_stability_function(tab, rtol)
-    E = _bsub(_abs2_on_imaginary_axis(Q, rtol), _abs2_on_imaginary_axis(P, rtol))
+    E = _bsub(_abs2_on_imaginary_axis(Q, 0), _abs2_on_imaginary_axis(P, 0))
     return _nonnegative_until(E, float(T); touch = !iszero(rtol))
 end
 

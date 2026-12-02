@@ -40,7 +40,12 @@ function lobatto_a_coefficients(::Type{T}, s) where {T}
     if s == 1
         throw(ErrorException("Lobatto IIIA coefficients for one stage are not defined."))
     end
-    solve_simplifying_assumption_c(lobatto_legendre_nodes(T, s))
+    a = solve_simplifying_assumption_c(lobatto_legendre_nodes(T, s))
+    # At the node c_s = 1, C(s) is the quadrature condition B(s) of the Lobatto weights, so the
+    # last row is b. The solve gives it only to working precision; the weights store it exactly,
+    # and the symplectic conjugate then has an exact zero in its last column.
+    a[s, :] = lobatto_legendre_weights(T, s)
+    return a
 end
 
 @doc raw"""
@@ -54,7 +59,14 @@ function lobatto_b_coefficients(::Type{T}, s) where {T}
         throw(ErrorException("Lobatto IIIB coefficients for one stage are not defined."))
     end
 
-    solve_simplifying_assumption_d(lobatto_legendre_weights(T, s), lobatto_legendre_nodes(T, s))
+    b = lobatto_legendre_weights(T, s)
+    a = solve_simplifying_assumption_d(b, lobatto_legendre_nodes(T, s))
+    # At the node c_1 = 0, D(s) for the first column holds with a_i1 = b_1 by the quadrature
+    # condition B(s), and its solution is unique. The solve gives it only to working precision;
+    # the weight stores it exactly, and the symplectic conjugate then has an exact zero in its
+    # first row.
+    a[:, 1] .= b[1]
+    return a
 end
 
 @doc raw"""
@@ -79,6 +91,15 @@ function lobatto_c_coefficients(::Type{T}, s) where {T}
         a[i, 1] = b[1]
         a[i, 2:s] = M \ [c[i]^k / T(k) - c[1]^(k-1) * b[1] for k in 1:(s - 1)]
     end
+    # At the node c_s = 1, the conditions of the last row are the quadrature condition B(s-1) of
+    # the Lobatto weights, so the last row is b. At the node c_1 = 0, the first row solves
+    # Σ_{j ≥ 2} a_1j p(c_j) = -b_1 p(0) for the polynomials p of degree s - 2, so
+    # a_1s = -b_1 L(0) with L the Lagrange polynomial of the node 1 on c_2, …, c_s; the symmetry
+    # c_j = 1 - c_{s+1-j} of the nodes gives L(0) = (-1)^s and b_1 = b_s, so a_1s = (-1)^(s+1) b_s.
+    # The solve gives both only to working precision; the weights store them exactly, and the
+    # symplectic conjugate then has an exact zero in its last column and, for an odd s, in a_s1.
+    a[s, :] = b
+    a[1, s] = isodd(s) ? b[s] : -b[s]
     return a
 end
 

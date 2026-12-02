@@ -64,22 +64,9 @@ fixed; the fix goes in `CHANGELOG.md`.
 - **kind:** defect
 - **found:** #57
 
-### K11 · The real interval of `TableauRK5` in a float type is up to 242 ULPs from its exact value
-
-- **location:** `src/stability.jl:487`
-- **evidence:** `real_stability_interval(TableauRK5(Float64))` is `5.603972407468875`. The exact
-  interval of the same stored `Float64` tableau, converted to `Rational{BigInt}`, rounds to
-  `5.60397240746866`: 242 ULPs apart. In `Float32` the two are `5.6040125f0` and `5.6039724f0`,
-  84 ULPs apart. The coefficients of `P` and `Q` carry the round-off of the Faddeev–LeVerrier
-  recursion, and the endpoint has the condition number 778. The tests bound the `Float32` value
-  within 1024 ULPs.
-- **kind:** found late
-- **found:** 2026-11-27, the decided rule on the zero counts of the floating-point decisions
-  (scenario "Float32 decisions"), which computes `P` and `Q` in the element type of the tableau
-
 ### K12 · `isastable` refuses an A-stable tableau whose `P` cancels a pole of `Q` in the left half-plane
 
-- **location:** `src/stability.jl:446`
+- **location:** `src/stability.jl:540`
 - **evidence:** `Tableau{Rational{BigInt}}(:red, 1, [-1 0; 0 1], [0, 1], [0, 0])` has
   `P(z) = 1 + z` and `Q(z) = 1 - z²`, so `R(z) = 1/(1 - z)`, which is A-stable.
   `isastable` returns `false`, because condition (i) sees the zero `z = -1` of `Q`. The two
@@ -89,7 +76,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K13 · In `Float32`, the interval of a pair can differ from its value in `Float64`
 
-- **location:** `src/stability.jl:559`
+- **location:** `src/stability.jl:666`
 - **evidence:** `imaginary_stability_interval(PartitionedTableau(f(Float32, 5)))` gives
   `13.720513`, `Inf32`, `5.597275` and `18.435873` for Gauss, Lobatto III, Lobatto IIIC and Radau
   IIA, where `imaginary_stability_interval(f(Float32, 5))` gives `Inf32`, `0.0f0`, `Inf32` and
@@ -102,10 +89,10 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K14 · `linear_order` exceeds `deg P + deg Q` at a scale beyond `1/rtol`
 
-- **location:** `src/stability.jl:194`
+- **location:** `src/stability.jl:284`
 - **evidence:** for the θ-method
   `Tableau{T}(:θ, 1, [0 0; (1 - θ) θ], [1 - θ, θ], [0, 1])`, `linear_order` returns `4` with
-  `θ = 1e8` in `Float32` and with `θ = 1e15` in `Float64`, where `deg P + deg Q = 2`. For
+  `θ = 1e8` in `Float32` and with `θ = 1e16` in `Float64`, where `deg P + deg Q = 2`. For
   `k = 3` the residual is `θ² - 1/6`, and the bound `rtol · k · |b|ᵀ|A|^(k−1)𝟙` grows as
   `rtol · 6 θ³`, which exceeds it once `θ` is beyond `1/rtol`.
 - **kind:** found late
@@ -113,7 +100,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K15 · `stability_region` returns `NaN` where `P(z)` and `Q(z)` overflow
 
-- **location:** `src/stability.jl:634`
+- **location:** `src/stability.jl:741`
 - **evidence:**
   `stability_region(TableauGauss(2); xlims = (-1e200, 1e200), ylims = (-1.0, 1.0), n = 3).absR[1, 2]`
   is `NaN`; `|R(z)|` there is close to `1`. Both polynomials overflow to infinity in `Float64`,
@@ -123,7 +110,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K17 · The interval of a pair throws an unclear `ArgumentError` where its conditions overflow
 
-- **location:** `src/stability.jl:359`
+- **location:** `src/stability.jl:452`
 - **evidence:** for the θ-method
   `Tableau{Float32}(:θ, 1, Float32[0 0; 1 - θ θ], Float32[1 - θ, θ], Float32[0, 1])` with
   `θ = 1f10`, `imaginary_stability_interval(PartitionedTableau(tab))` throws
@@ -136,13 +123,13 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K18 · The stability functions do not support an integer element type
 
-- **location:** `src/stability.jl:170`
+- **location:** `src/stability.jl:251`
 - **evidence:** an integer element type is not one of the decided element types (`Float64`,
   `Float32`, `BigFloat`, `Rational{BigInt}`). For `Tableau{Int}`, `stability_at_infinity` returns a
   `Float64`, not an `Int`: `0.5` for `Tableau{Int}(:half, 1, [2;;], [1], [2])` and `Inf` for
   `Tableau{Int}(:ee, 1, [0;;], [1], [0])`. `imaginary_stability_interval(PartitionedTableau(ee))`
   throws `MethodError: no method matching _pmul(::Vector{Int64}, ::Vector{Float64})`
-  (`src/stability.jl:241`). The Faddeev–LeVerrier step `-tr(N) / k` (`src/stability.jl:49`)
+  (`src/stability.jl:334`). The Faddeev–LeVerrier step `-tr(N) / k` (`src/stability.jl:49`)
   divides an integer trace to a `Float64`, which is converted back on its store into the
   coefficient vector of type `Vector{Int}`.
 - **kind:** found late
@@ -150,7 +137,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K19 · `real_stability_interval` throws where the endpoint is far below the Cauchy bound of the roots
 
-- **location:** `src/stability.jl:348`
+- **location:** `src/stability.jl:441`
 - **evidence:**
   `real_stability_interval(Tableau{Rational{BigInt}}(:k19, 1, [0;;], [big(2)^10001], [0]))`
   throws `the bisection did not locate a root to the precision of BigFloat`. The endpoint is
@@ -163,30 +150,31 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K20 · The touching test of the intervals misses an excursion below the bound between two roots
 
-- **location:** `src/stability.jl:385`
+- **location:** `src/stability.jl:478`
 - **evidence:** for a nonzero `rtol`, a sign change ends an interval only where the polynomial
-  falls below the bound of its round-off at the midpoint between that root and the next. An
-  excursion below the bound away from the midpoint is not seen. With
-  `Tableau{Float64}(:rk, 1, [0 0; 1 0], [8/9, 1/9], [0, 1])`,
-  `real_stability_interval(tab; rtol = 1/700)` is `8.999999999999996`; with the default `rtol` it
-  is `3.0`.
-- **kind:** found late
+  falls below the bound of its change at the midpoint between that root and the next. An
+  excursion below the bound away from the midpoint is not seen. No tableau that shows the miss is
+  known for the intervals of a `Tableau`, which compute `P` and `Q` exactly from the stored
+  entries: with `Tableau{Float64}(:rk, 1, [0 0; 1 0], [8/9, 1/9], [0, 1])`,
+  `real_stability_interval(tab; rtol = 1/700)` and `real_stability_interval(tab)` are both
+  `3.0000000000000004`.
+- **kind:** not verified
 - **found:** #59, the decided rule on the zero counts of the floating-point decisions
 
 ### K21 · The intervals of a single tableau run through a common zero of `P` and `Q` on the axis
 
-- **location:** `src/stability.jl:487`
+- **location:** `src/stability.jl:590`
 - **evidence:** `Tableau{Rational{BigInt}}(:c1, 1, [-1;;], [0], [0])` has `P = Q = 1 + z`, whose
   common zero `z = -1` is a singular stage system; `real_stability_interval` returns `Inf`.
   `Tableau{Rational{BigInt}}(:axis, 1, [0 1; -1 0], [0, 0], [0, 0])` has `P = Q = 1 + z²`, with
-  the common zeros `±i`; `imaginary_stability_interval` returns `Inf` (`src/stability.jl:505`).
+  the common zeros `±i`; `imaginary_stability_interval` returns `Inf` (`src/stability.jl:612`).
   Whether such a point ends an interval is not decided.
 - **kind:** found late
 - **found:** #59
 
 ### K22 · The interval of a pair runs through a singular stage system of the oscillator
 
-- **location:** `src/stability.jl:559`
+- **location:** `src/stability.jl:666`
 - **evidence:** for `PartitionedTableau(tab)` with
   `tab = Tableau{Rational{BigInt}}(:axis, 1, [0 1; -1 0], [0, 0], [0, 0])`, the denominator is
   `D(ν) = (1 - ν²)²`, so the stage system of one step is singular at `ν = 1`, and
@@ -197,7 +185,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K23 · The box scan of the tests skips the callable of `StabilityFunction`
 
-- **location:** `test/stability.jl:618`
+- **location:** `test/stability.jl:801`
 - **evidence:** the testset "No captured variable is boxed" keeps the names of `RungeKutta` whose
   value is a `Function`. `StabilityFunction <: Function` is `false`, so the method
   `(R::StabilityFunction)(z)` at `src/stability.jl:24` is not scanned. It holds no closure and no
@@ -392,7 +380,7 @@ fixed; the fix goes in `CHANGELOG.md`.
 
 ### K42 · The 15 Lobatto constructors repeat one block of five to seven lines
 
-- **location:** `src/tableaus/lobatto.jl:181-590`
+- **location:** `src/tableaus/lobatto.jl:202-611`
 - **evidence:** each constructor calls `_at_working_precision` with its coefficient function, the
   Lobatto weights and nodes, and passes the result to `Tableau{T}`; only the coefficient
   function, the name, the stored R∞ and the conjugation differ. On `ee9c539`, each of the 15
@@ -402,3 +390,91 @@ fixed; the fix goes in `CHANGELOG.md`.
   lines.
 - **kind:** defect
 - **found:** 2026-11-29
+
+### K44 · In `Float16` and `Float32`, `linear_order` and `pade_type` can differ from the `Float64` tableau
+
+- **location:** `src/stability.jl:284`
+- **evidence:** at the default `rtol = eps(T)`, 29 of the 72 `linear_order` results of the
+  tableaus of the testset "Low-precision R(∞)" in `test/stability.jl` (Gauss, Lobatto IIIA, Radau
+  IIA, Lobatto IIIC and Lobatto III up to 8 stages, in `Float16` and `Float32`) differ from those
+  of the `Float64` tableau of the same constructor and `s`, and so do the 29 `pade_type` results:
+  Lobatto IIIA s = 4–8, Radau IIA s = 3–8, Lobatto IIIC s = 4–8 and Lobatto III s = 5–8 in
+  `Float16`, and Lobatto IIIA s = 7, 8, Radau IIA s = 6–8, Lobatto IIIC s = 6–8 and Lobatto III
+  s = 8 in `Float32`. Each `linear_order` is too high (`Float16` Radau IIA(4): 8 for 7) and each
+  `pade_type` is `nothing`. The residuals of the rounded entries at low `k` are larger, relative to
+  their bounds, than the genuine residual at the true order + 1, so no `rtol` separates them: for
+  `TableauRadauIIA(Float32, 6)` the residual over its bound at `rtol = eps(Float32)` is 0.109 at
+  `k = 1` and 0.0582 at `k = 12`; for `TableauRadauIIA(Float16, 4)` at `rtol = eps(Float16)` it
+  is 0.0161 at `k = 2` and 0.0159 at `k = 8`. The docstrings of `linear_order` and `pade_type`
+  state the limit.
+- **kind:** defect
+- **found:** 2026-12-01; the exact route with the residual bound of the linear order, as the spec
+  of the zero count of the stability function decides it
+
+### K45 · In `Float16` with 8 stages, `isastable` of Lobatto III and the degrees of Lobatto III and IIIC differ from the `Float64` tableau
+
+- **location:** `src/stability.jl:167`
+- **evidence:** of the 72 tableaus of the testset "Low-precision R(∞)" in `test/stability.jl`,
+  three results at the default `rtol = eps(T)` differ from those of the `Float64` tableau of the
+  same constructor and `s`, and the testset names them:
+  `isastable(TableauLobattoIII(Float16, 8))` is `true` (`Float64`: `false`);
+  `RungeKutta._stability_degrees(TableauLobattoIIIC(Float16, 8), eps(Float16))` is `(6, 7)`
+  (`Float64`: `(6, 8)`); `RungeKutta._stability_degrees(TableauLobattoIII(Float16, 8),
+  eps(Float16))` is `(7, 6)` (`Float64`: `(8, 6)`). R(∞) of the two is still right (`0` and
+  `Inf`), and so is every other R(∞), `isastable` and `islstable` of the 72. A leading
+  coefficient of `P` or `Q` lies within its bound `B_k` and counts as zero. Above 8 stages, and
+  for other families, nothing is measured.
+- **kind:** defect
+- **found:** 2026-12-01; the exact route with the all-order bound `B_k` and the default
+  `eps(T)`, as the spec of the zero count of the stability function decides them
+
+### K46 · The bound `B_k` of a coefficient of `P` does not cover every difference of the stored and the true `A - 𝟙bᵀ`
+
+- **location:** `src/stability.jl:167`
+- **evidence:** the bound `B_k` covers a change of each entry of `M` by at most `rtol · |M|`. For
+  `P`, `M = A - 𝟙bᵀ` is computed from the stored entries, and the difference cancels: of the 25
+  entries of `M` of `TableauRadauIIA(Float16, 5)`, 6 differ from those of the `BigFloat` tableau
+  by more than `eps(Float16)` times their magnitude (the true last row is zero). `P`'s `c₁` then
+  differs from the true one by `2.31e-4`, within its bound `4.34e-4` at `rtol = eps(Float16)`.
+  An absolute change of a zero entry of `A - 𝟙bᵀ` lies outside `B_k` at every `rtol` below
+  `√2 - 1`: in a stiffly accurate tableau whose last row of `a` moves off `b`, such as
+  `TableauRadauIIA(BigFloat, 2)` with `a[2, :] .+= [δ, -δ]`, `δ = 1e-70`, `P`'s `c₂` is `2δ/3`
+  and its bound `((1 + rtol)^2 - 1) · 2δ/3`, so at `rtol = 1e-60` R(∞) is `4.0e-70`, not 0, and
+  `islstable` is `false`; the testset "the tolerance reaches every call" in
+  `docs/test/families.jl` asserts it.
+- **kind:** defect
+- **found:** 2026-12-01; the entry model `Δ = rtol · |M|` for `P`, as the spec of the zero count
+  of the stability function decides it
+
+### K47 · `TableauLobattoIII` stores a nonzero below `1e-150` in `a[s, 1]` for an odd `s`
+
+- **location:** `src/tableaus/lobatto.jl:124`
+- **evidence:** `TableauLobattoIII(BigFloat, s).a[s, 1]` is `-4.85e-154` for `s = 5`,
+  `-2.37e-153` for `s = 7` and `-7.02e-152` for `s = 9`, where the true value is 0: the row
+  `a[s, 1:s-1]` holds the weights of the interpolatory quadrature on the nodes `c_1, …, c_{s-1}`,
+  and the weight of `c_1 = 0` is a multiple of `P_{s-1}(1) - P_{s-1}(-1)`, which is 0 for an odd
+  `s`. `lobatto_c̄_coefficients` solves the row only to working precision. The tests and the
+  registry test of the tabulated tableaus pass with it.
+- **kind:** defect
+- **found:** 2026-12-01
+
+### K48 · For `rtol > 0`, the time of the seven decisions of a `Tableau` grows exponentially with the number of stages
+
+- **location:** `src/stability.jl:167`
+- **evidence:** For `rtol > 0`, `stability_at_infinity`, `linear_order`, `pade_type`,
+  `isastable`, `islstable`, `real_stability_interval` and `imaginary_stability_interval` of a
+  `Tableau` sum the permanents of the principal submatrices of `|M|` for the bound `B_k`, over the
+  sets of columns of each size, about `2^s s²` exact operations.
+  `stability_at_infinity(TableauGauss(Float64, s))`, the fastest of 5 calls (2 for `s ≥ 14`)
+  after a compiling call in a new process, Julia 1.13.4, load average 24–36: 1.7 ms and 3.2 MiB
+  allocated for `s = 6`, 31 ms and 57 MiB for `s = 10`, 1.1 s and 1.3 GiB for `s = 14`, 6.7 s
+  and 6.4 GiB for `s = 16`. The sum keeps the sets of two sizes at a time: at `s = 16` its tables
+  hold 29 MiB, where a table of every set holds 107 MiB. The constructors accept 16 stages; the
+  tests call these functions up to 8 stages, and the docs up to 6. At `rtol = 0`, the default of
+  a rational `T`, every bound is 0 and no sum is computed:
+  `stability_at_infinity(TableauGauss(Rational{BigInt}, s))`, the fastest of 3 calls after a
+  compiling call, load average 143, takes 5.4 ms for `s = 8` and 0.16 s, with 249 MiB allocated,
+  for `s = 16`.
+- **kind:** defect
+- **found:** 2026-12-02; the bound `B_k` by sums of permanents, as the spec of the zero count of
+  the stability function decides it

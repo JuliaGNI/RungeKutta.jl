@@ -466,16 +466,182 @@ end
     end
 end
 
+# The leading coefficient s!/(2s)! of a Gauss stability function lies below 16 eps(Float16) for
+# s ≥ 3; the decisions read P and Q exactly from the stored entries, with a bound per coefficient.
+@testset "$(rpad("Low-precision R(∞)",80))" begin
+    # the measured differences from the Float64 tableau, recorded in KNOWN_ISSUES.md (K45)
+    astable_differs = ((TableauLobattoIII, Float16, 8),)
+    degrees_differ = ((TableauLobattoIIIC, Float16, 8), (TableauLobattoIII, Float16, 8))
+    for T in (Float16, Float32)
+        S = 1:8
+        tol = sqrt(eps(T))
+        S2 = filter(>(1), S)
+        for s in S
+            r = stability_at_infinity(TableauGauss(T, s))
+            @test r isa T
+            @test sign(r) == (-1)^s
+            @test abs(r - (-1)^s) <= tol
+        end
+        for s in S2
+            r = stability_at_infinity(TableauLobattoIIIA(T, s))
+            @test r isa T
+            @test sign(r) == (-1)^(s + 1)
+            @test abs(r - (-1)^(s + 1)) <= tol
+            for family in (TableauRadauIIA, TableauLobattoIIIC)
+                @test isvalue(stability_at_infinity(family(T, s)), zero(T))
+            end
+            @test isvalue(stability_at_infinity(TableauLobattoIII(T, s)), T(Inf))
+        end
+
+        # the decisions of A- and L-stability and the degrees agree with the Float64 tableau,
+        # apart from the measured differences
+        rtol = RungeKutta._default_entry_rtol(T)
+        for (family, ss) in ((TableauGauss, S), (TableauLobattoIIIA, S2),
+                (TableauRadauIIA, S2), (TableauLobattoIIIC, S2), (TableauLobattoIII, S2)),
+            s in ss
+
+            tab, ref = family(T, s), family(Float64, s)
+            @test islstable(tab) === islstable(ref)
+            if (family, T, s) in astable_differs
+                @test isastable(tab) === true && isastable(ref) === false
+            else
+                @test isastable(tab) === isastable(ref)
+            end
+            degrees = RungeKutta._stability_degrees(tab, rtol)
+            ref_degrees = RungeKutta._stability_degrees(ref,
+                RungeKutta._default_entry_rtol(Float64))
+            if (family, T, s) in degrees_differ
+                @test degrees !== ref_degrees &&
+                      sign(degrees[1] - degrees[2]) == sign(ref_degrees[1] - ref_degrees[2])
+            else
+                @test degrees === ref_degrees
+            end
+        end
+    end
+    # where the degrees differ, from (6, 8) and (8, 6) in Float64, the sign of deg P - deg Q,
+    # and so R(∞), is still right
+    @test RungeKutta._stability_degrees(TableauLobattoIIIC(Float16, 8), eps(Float16)) ===
+          (6, 7)
+    @test RungeKutta._stability_degrees(TableauLobattoIII(Float16, 8), eps(Float16)) ===
+          (7, 6)
+
+    # the default rtol = eps(T): at 2eps(Float16) and 16eps(Float16), pade_type of Lobatto IIIC(3)
+    # is nothing, and the real interval of Lobatto III(7) is 14.35 and 9.22. The reference is
+    # real_stability_interval(TableauLobattoIII(Float64, 7)), which takes seconds.
+    @test RungeKutta._default_entry_rtol(Float16) === eps(Float16)
+    @test RungeKutta._default_entry_rtol(Float32) === eps(Float32)
+    @test pade_type(TableauLobattoIIIC(Float16, 3)) === (1, 3)
+    x = real_stability_interval(TableauLobattoIII(Float16, 7))
+    x64 = 27.21416226800716
+    @test x isa Float16
+    @test abs(x - x64) <= sqrt(eps(Float16)) * x64
+    # at 16eps(Float16), the imaginary interval of Lobatto III(5) and IIIC̄(5) is Inf; at the
+    # default it is 0, as for the Float64 tableau
+    for family in (TableauLobattoIII, TableauLobattoIIIC̄)
+        @test imaginary_stability_interval(family(Float16, 5)) === zero(Float16)
+        @test imaginary_stability_interval(family(Float64, 5)) === 0.0
+    end
+
+    # the residual of the rounded weights at k = 1 ends the linear order of Radau IIA(2) at 3,
+    # its true order; a bound with a global scale passes k = 4 too
+    @test linear_order(TableauRadauIIA(Float16, 2)) === 3
+
+    # P and Q, their magnitudes and their bounds are exact
+    tab = TableauGauss(Float16, 4)
+    for p in RungeKutta._bounded_stability_function(tab, RungeKutta._default_entry_rtol(Float16))
+        @test p.v isa Vector{RB}
+        @test p.a isa Vector{RB}
+        @test p.e isa Vector{RB}
+    end
+end
+
 @testset "$(rpad("The round-off bounds of the decisions",80))" begin
     B = RungeKutta._BoundedPoly
     r = 1 // 100
 
-    # P and Q of the θ-method, θ = 1/4: the constant and a zero coefficient carry no bound, every
-    # other coefficient rtol · m, with m = 1
+    # P and Q of the θ-method, θ = 1/4, A = [0 0; 3/4 1/4], b = [3/4, 1/4]: the constant and a
+    # zero coefficient carry no bound. The bound of c₁ is rtol Σᵢ |Mᵢᵢ|: for Q, M = A and the
+    # bound is rtol/4; for P, M = A - 𝟙bᵀ = [-3/4 -1/4; 0 0] and the bound is 3rtol/4. The
+    # coefficient c₂ is exactly 0 for both.
     rtol = 16 * eps(Float64)
     P, Q = RungeKutta._bounded_stability_function(θmethod(Float64, 0.25), rtol)
     @test P.v == [1, 0.75, 0] && Q.v == [1, -0.25, 0]
-    @test P.e == [0, rtol, 0] && Q.e == [0, rtol, 0]
+    @test P.e == [0, 3rtol / 4, 0] && Q.e == [0, rtol / 4, 0]
+    # the bounds ((1 + rtol)ᵏ - 1) Σ_{|S|=k} per(|M_S|), by hand: for M = [1 -2; 3 4], |M| has
+    # the principal permanents 1 and 4 for k = 1 and per(|M|) = 4 + 6 = 10 for k = 2, where
+    # |det M| = 10 too; for M = [1 -2; 3 -4], det M = 2 and per(|M|) = 10. For the 3 × 3 matrix of
+    # ones, the sums are 3, 3 · 2 = 6 and 3! = 6.
+    e = RungeKutta._entry_bounds(RB[1 -2; 3 4], RB(r))
+    @test e == [0, 5r, 10 * ((1 + r)^2 - 1)] && e isa Vector{RB}
+    @test RungeKutta._entry_bounds(RB[1 -2; 3 -4], RB(r)) == [0, 5r, 10 * ((1 + r)^2 - 1)]
+    @test RungeKutta._entry_bounds(ones(RB, 3, 3), RB(r)) ==
+          [0, 3r, 6 * ((1 + r)^2 - 1), 6 * ((1 + r)^3 - 1)]
+    # for M = [1 1; 1 1] at rtol = 1/2, entries in M (1 ± 1/2) change c₂ = det M = 0 by at most
+    # (3/2)² - (1/2)² = 2, within the bound ((3/2)² - 1) per(|M|) = 5/2
+    @test RungeKutta._entry_bounds(ones(RB, 2, 2), RB(1 // 2))[3] == 5 // 2
+    # for a 6 × 6 matrix with entries of both signs and seven zeros, the sums of the principal
+    # permanents against a sum, over every index set, of the permanent by cofactor expansion
+    W = RB[iszero((i + j) % 5) ? 0 : (-1)^(i * j) * (2i + j^2) // (i + 3j)
+           for i in 1:6, j in 1:6]
+    per(X) = isempty(X) ? one(RB) :
+             sum(X[1, j] * per(X[2:end, setdiff(axes(X, 2), j)]) for j in axes(X, 2))
+    sets = [filter(i -> isodd(m >> (i - 1)), 1:6) for m in 0:63]
+    σ = [sum(per(abs.(W[S, S])) for S in sets if length(S) == k) for k in 1:6]
+    @test RungeKutta._entry_bounds(W, RB(r)) == [0; [((1 + r)^k - 1) * σ[k] for k in 1:6]]
+    # at rtol = 0 every bound ((1 + 0)ᵏ - 1) σ_k is 0, the default of a rational tableau: only an
+    # exact zero counts as zero. RK4 has P = 1 + z + z²/2 + z³/6 + z⁴/24 and Q = 1; the θ-method,
+    # θ = 1/4, has P = 1 + 3z/4 and Q = 1 - z/4, with the exact zeros c₂ = 0.
+    e0 = RungeKutta._entry_bounds(W, zero(RB))
+    @test e0 == zeros(RB, 7) && e0 isa Vector{RB}
+    # and the sums of the permanents are not computed: from 4 to 12 stages the zero bounds add
+    # about 130 bytes, where the sums over the 2¹² column sets of a 12 × 12 matrix allocate 100 MiB
+    allocations(f::F, a::A) where {F, A} = (f(a); @allocated f(a))
+    zero_bounds(M) = RungeKutta._entry_bounds(M, zero(RB))
+    @test allocations(zero_bounds, ones(RB, 12, 12)) -
+          allocations(zero_bounds, ones(RB, 4, 4)) <
+          2^14
+    @test allocations(collect, 1:4) > 0
+    P, Q = RungeKutta._bounded_stability_function(TableauRK416(RB), 0)
+    @test P.v == [1, 1, 1 // 2, 1 // 6, 1 // 24] && Q.v == [1, 0, 0, 0, 0]
+    @test iszero(P.e) && iszero(Q.e) && P.e isa Vector{RB} && Q.e isa Vector{RB}
+    @test RungeKutta._stability_degrees(TableauRK416(RB), 0) === (4, 0)
+    @test stability_at_infinity(TableauRK416(RB)) == 1 // 0
+    @test linear_order(TableauRK416(RB)) === 4
+    P, Q = RungeKutta._bounded_stability_function(θmethod(RB, 1 // 4), 0)
+    @test P.v == [1, 3 // 4, 0] && Q.v == [1, -1 // 4, 0]
+    @test iszero(P.e) && iszero(Q.e)
+    @test RungeKutta._stability_degrees(θmethod(RB, 1 // 4), 0) === (1, 1)
+    @test stability_at_infinity(θmethod(RB, 1 // 4)) == -3
+    @test isastable(θmethod(RB, 1 // 4)) === false &&
+          islstable(θmethod(RB, 1 // 4)) === false
+    # the residual bound of the linear order, rtol k |b|ᵀ |A|^(k-1) 𝟙: with b = [1/2, 1/2] and
+    # A = [1 -1; 1 1/25], the residual at k = 2 is bᵀA𝟙 - 1/2 = 1/50 = 2 rtol at rtol = 1/100, and
+    # its bound 2 rtol (1 + 13/25) = 3.04 rtol; at rtol/2 the bound is 1.52 rtol. The residual at
+    # k = 3 is about 2/3.
+    lo = Tableau{RB}(:lo, 1, RB[1 -1; 1 1//25], RB[1 // 2, 1 // 2], RB[0, 1])
+    @test linear_order(lo; rtol = r) === 2
+    @test linear_order(lo; rtol = r / 2) === 1
+    # the products of the exact P and Q add no bound of their own: for θ = 79/160 and rtol = 1/100,
+    # E(y) = (2θ - 1) y² = -y²/80 and G(u) = 2u - u²/80, and the bound of the coefficient -1/80 is
+    # 2 rtol (θ² + (1 - θ)²) = 0.0100016; a product term rtol aₓ a_y would raise it to 0.0150023
+    # and count the coefficient as zero
+    θ = 79 // 160
+    @test isastable(θmethod(RB, θ); rtol = r) === false
+    @test isvalue(imaginary_stability_interval(θmethod(RB, θ); rtol = r), BigFloat(0))
+    x = real_stability_interval(θmethod(RB, θ); rtol = r)
+    @test x isa BigFloat
+    @test within(x, BigFloat(160), 8)
+    # at rtol = 1 each c₁ equals its bound and counts as zero, so R(∞) = 1; just below, neither
+    # does, and R(∞) = (3/4) / (-1/4)
+    @test isvalue(stability_at_infinity(θmethod(RB, 1 // 4); rtol = 1), RB(1))
+    @test isvalue(stability_at_infinity(θmethod(RB, 1 // 4); rtol = 1 - r), RB(-3))
+    # pade_type and islstable read the degrees at their rtol: at rtol = 1 the coefficient c₁ of
+    # P = 1 + z of explicit Euler and of Q = 1 - z of implicit Euler counts as zero, so explicit
+    # Euler, of linear order 1, has the degrees (0, 0), and implicit Euler has deg P = deg Q
+    @test pade_type(TableauExplicitEuler(RB); rtol = 1) === nothing
+    @test pade_type(TableauExplicitEuler(RB); rtol = 1 - r) === (1, 0)
+    @test islstable(TableauImplicitEuler(RB); rtol = 1) === false
+    @test islstable(TableauImplicitEuler(RB); rtol = 1 - r) === true
 
     # a product: Σ (aₓᵢ e_yⱼ + eₓᵢ a_yⱼ + rtol aₓᵢ a_yⱼ) over i + j = k, in exact arithmetic
     x = B(RB[1, 2], RB[1, 2], RB[0, 1 // 10])
@@ -492,13 +658,30 @@ end
     @test D.v == [1, -3, 2]
     @test D.e == [0, 9 * r, 53 * r / 2]
 
-    # |p(iy)|² is even in y: its odd coefficients are exactly zero, also where the product
-    # p(z) p(-z) holds round-off in them
+    # |p(iy)|² is even in y: its odd coefficients and their bounds are exactly zero. The
+    # polynomials are exact, so the product adds no bound for its own arithmetic: rtol = 0
     for tab in TableauList, p in RungeKutta._bounded_stability_function(tab(Float64), rtol)
 
-        E = RungeKutta._abs2_on_imaginary_axis(p, rtol)
+        E = RungeKutta._abs2_on_imaginary_axis(p, 0)
         @test all(iszero, E.v[2:2:end]) && all(iszero, E.e[2:2:end])
     end
+
+    # an rtol that is negative, NaN or infinite is an error of the seven functions that read P
+    # and Q exactly, and a rational rtol is exact
+    for f in (stability_at_infinity, linear_order, pade_type, isastable, islstable,
+            real_stability_interval, imaginary_stability_interval),
+        rtol in (-eps(Float64), -1 // 100, NaN, Inf, -Inf, 1 // 0)
+
+        @test_throws r"^ArgumentError: rtol must be finite and nonnegative" f(
+            TableauGauss(Float64, 2); rtol)
+    end
+    @test stability_at_infinity(TableauGauss(Float64, 2); rtol = 0) ≈ 1 rtol=8eps(Float64)
+    @test isvalue(stability_at_infinity(θmethod(RB, 1 // 4); rtol = 1 // 2), RB(-3))
+
+    # R(∞) has the type of one(T) / one(T): Float64 for an integer tableau
+    @test stability_at_infinity(Tableau{Int}(:int, 1, [2;;], [1], [1])) === 0.5
+    @test stability_at_infinity(Tableau{Int}(:int, 1, [1;;], [1], [1])) === 0.0
+    @test stability_at_infinity(Tableau{Int}(:int, 1, [0;;], [1], [0])) === Inf
 
     # roots closer than the bisection can separate are an error, not one root
     ε = 1 // big(2)^5000
