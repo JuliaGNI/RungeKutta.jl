@@ -467,7 +467,7 @@ end
 end
 
 # The leading coefficient s!/(2s)! of a Gauss stability function lies below 16 eps(Float16) for
-# s ≥ 3; the decisions read P and Q exact from the stored entries, with a bound per coefficient.
+# s ≥ 3; the decisions read P and Q exactly from the stored entries, with a bound per coefficient.
 @testset "$(rpad("Low-precision R(∞)",80))" begin
     # the measured differences from the Float64 tableau, recorded in KNOWN_ISSUES.md (K45)
     astable_differs = ((TableauLobattoIII, Float16, 8),)

@@ -147,10 +147,10 @@ function _exact_rtol(rtol)
     return _Exact(rtol)
 end
 
-# The stored entries of `a` and `b` of `tab`, converted exactly to `Rational{BigInt}`.
+# The stored entries of `a` and `b`, exact in `Rational{BigInt}`; the field type of `a` is abstract.
 function _exact_entries(tab::Tableau)
     _check_finite(tab)
-    return Matrix{_Exact}(tab.a), Vector{_Exact}(tab.b)
+    return Matrix{_Exact}(tab.a)::Matrix{_Exact}, Vector{_Exact}(tab.b)
 end
 
 # The bounds B_k on the change of the coefficients c_k of det(I - z M) when every entry of M
@@ -527,11 +527,10 @@ condition, so that such a tableau is not called A-stable.
 `b`, with the exact zero count of [`stability_at_infinity`](@ref): each coefficient of degree
 ``k ≥ 1`` that is not zero after the count carries the bound ``B_k`` on its change when every
 entry of ``M`` changes by a relative `rtol`, with ``M = A - 𝟙 b^T`` for ``P`` and ``M = A`` for
-``Q``, and the constant and a zero carry 0. The
-exact products and sums that make ``E`` carry these bounds on, to first order, and a coefficient
-of ``E`` counts as zero when its magnitude is at most its bound. Both conditions are then decided
-exactly. The default `rtol` is `eps(T)` for a floating-point `T` and `0` for a rational one,
-where every bound is 0. Returns a `Bool`.
+``Q``, and the constant and a zero carry 0. The exact products and sums that make ``E`` carry
+these bounds on, to first order, and a coefficient of ``E`` counts as zero when its magnitude is
+at most its bound. Both conditions are then decided exactly. The default `rtol` is `eps(T)` for a
+floating-point `T` and `0` for a rational one, where every bound is 0. Returns a `Bool`.
 """
 function isastable(tab::Tableau{T}; rtol = _default_entry_rtol(T)) where {T <: Real}
     return _isastable(_bounded_stability_function(tab, rtol)...)
