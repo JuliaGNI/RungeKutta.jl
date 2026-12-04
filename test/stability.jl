@@ -675,6 +675,14 @@ end
         @test_throws r"^ArgumentError: rtol must be finite and nonnegative" f(
             TableauGauss(Float64, 2); rtol)
     end
+
+    # the same for the two decisions that compute in the element type of the tableau
+    for rtol in (-eps(Float64), -1 // 100, NaN, Inf, -Inf, 1 // 0)
+        @test_throws r"^ArgumentError: rtol must be finite and nonnegative" imaginary_stability_interval(
+            PartitionedTableau(TableauGauss(Float64, 2)); rtol)
+        @test_throws r"^ArgumentError: rtol must be finite and nonnegative" isalgebraicallystable(
+            TableauGauss(Float64, 2); rtol)
+    end
     @test stability_at_infinity(TableauGauss(Float64, 2); rtol = 0) ≈ 1 rtol=8eps(Float64)
     @test isvalue(stability_at_infinity(θmethod(RB, 1 // 4); rtol = 1 // 2), RB(-3))
 

@@ -104,3 +104,23 @@ end
           (trues(2, 2), trues(2))
     @test !issymplectic(PartitionedTableau(:LobattoIIIAIIIA2, A, A))
 end
+
+@testset "$(rpad("Symplectic tableaus: inferred type",80))" begin
+    # the constructors infer a concrete tableau type; Gauss is its own symplectic conjugate, so
+    # the conjugate equals the Gauss tableau up to round-off
+    for T in (Float64, BigFloat), s in 1:4
+
+        g = TableauGauss(T, s)
+        c = @inferred SymplecticConjugateTableau(g)
+        p = @inferred SymplecticPartitionedTableau(g)
+        @test @inferred(SymplecticTableau(g)) isa Tableau{T, s}
+
+        @test c isa Tableau{T, s}
+        @test p isa PartitionedTableau{T, s}
+        @test all(isapprox.(c.a, g.a; atol = 8eps(T), rtol = 0))
+        @test c.b == g.b
+        @test c.c == g.c
+        @test p.q.a == g.a
+        @test p.p.a == c.a
+    end
+end

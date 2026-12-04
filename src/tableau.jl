@@ -51,7 +51,10 @@ struct Tableau{T, S, RT <: Union{Real, Missing}, L} <: AbstractTableau{T}
 
     R∞::RT
 
-    function Tableau{T}(name, o, s, a, b, c; R∞ = missing) where {T}
+    # The stage count `s` sets the type parameters, so its value has to reach inference: the
+    # constructor is too large to inline, and constant propagation needs `:aggressive` here.
+    Base.@constprop :aggressive function Tableau{T}(
+            name, o, s, a, b, c; R∞ = missing) where {T}
         @assert s > 0 "Number of stages must be > 0"
         @assert s == size(a, 1) == size(a, 2) == length(b) == length(c)
 
@@ -66,7 +69,7 @@ struct Tableau{T, S, RT <: Union{Real, Missing}, L} <: AbstractTableau{T}
         new{T, s, typeof(R∞), s * s}(name, o, s, ã, b̃, c̃, â, b̂, ĉ, R∞)
     end
 
-    function Tableau{T}(name, o, a, b, c; kwargs...) where {T}
+    Base.@constprop :aggressive function Tableau{T}(name, o, a, b, c; kwargs...) where {T}
         Tableau{T}(name, o, length(c), a, b, c; kwargs...)
     end
 end
