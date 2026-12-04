@@ -61,7 +61,7 @@ end
 """
     SymplecticPartitionedTableau(tab::Tableau)
 
-Generates a partitioned tableau with tab and ist symplectic adjoint.
+Generates a partitioned tableau with tab and its symplectic adjoint.
 """
 function SymplecticPartitionedTableau(
         tab::Tableau{TT}; name = Symbol("Symplectic", tab.name),

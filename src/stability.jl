@@ -140,12 +140,15 @@ _default_rtol(::Type{<:Real}) = 0
 _default_entry_rtol(::Type{T}) where {T <: AbstractFloat} = eps(T)
 _default_entry_rtol(::Type{<:Real}) = 0
 
-# A relative change `rtol` of the stored entries, converted exactly to `Rational{BigInt}`.
-function _exact_rtol(rtol)
+# The check of the keyword `rtol` of every stability decision; returns `rtol`.
+function _check_rtol(rtol)
     isfinite(rtol) && rtol >= 0 ||
         throw(ArgumentError("rtol must be finite and nonnegative, got $rtol"))
-    return _Exact(rtol)
+    return rtol
 end
+
+# A relative change `rtol` of the stored entries, converted exactly to `Rational{BigInt}`.
+_exact_rtol(rtol) = _Exact(_check_rtol(rtol))
 
 # The stored entries of `a` and `b`, exact in `Rational{BigInt}`; the field type of `a` is abstract.
 function _exact_entries(tab::Tableau)
@@ -661,10 +664,11 @@ at the midpoint between that root and the next, or is negative beyond the last r
 where a condition touches zero, such as ``\\det(I + M) = 0`` at ``M = -I`` for the Gauss
 tableaus, then does not end the interval when round-off splits it into two close roots. The
 default `rtol` is `16 * eps(T)` for a floating-point `T` and `0` for a rational one, where every
-decision is exact.
+decision is exact; an `rtol` that is negative, `NaN` or infinite throws an `ArgumentError`.
 """
 function imaginary_stability_interval(
         tab::PartitionedTableau{T}; rtol = _default_rtol(T)) where {T <: Real}
+    _check_rtol(rtol)
     _check_finite(tab.q)
     _check_finite(tab.p)
     D, N1, N2 = _amplification_coefficients(tab.q, tab.p, rtol)
@@ -698,9 +702,11 @@ when each pivot is positive until the remaining block is zero.
 The decision is exact for a rational `T`. For a floating-point `T`, a weight, a pivot or an entry
 of the remaining block counts as zero when its magnitude is at most ``\\mathrm{rtol} \\cdot m``,
 with ``m`` the largest magnitude of an entry of ``M`` and ``b``. The default `rtol` is
-`16 * eps(T)` for a floating-point `T` and `0` for a rational one. Returns a `Bool`.
+`16 * eps(T)` for a floating-point `T` and `0` for a rational one; an `rtol` that is negative,
+`NaN` or infinite throws an `ArgumentError`. Returns a `Bool`.
 """
 function isalgebraicallystable(tab::Tableau{T}; rtol = _default_rtol(T)) where {T <: Real}
+    _check_rtol(rtol)
     _check_finite(tab)
     M = algebraic_stability_matrix(tab)
     tol = rtol * max(maximum(abs, M), maximum(abs, tab.b))

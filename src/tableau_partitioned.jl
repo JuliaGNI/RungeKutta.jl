@@ -49,8 +49,9 @@ struct PartitionedTableau{T, S, RT <: Union{Real, Missing}, RTq, RTp, L} <:
 
     function PartitionedTableau{T}(name, o, q, p; R∞ = missing) where {T}
         @assert q.s == p.s
-        new{T, q.s, typeof(R∞), typeof(q.R∞), typeof(p.R∞), q.s * q.s}(
-            name, o, q.s, q, p, R∞)
+        # the stage count from the static size of `q.a`, which inference knows, not the field `q.s`
+        s = size(q.a, 1)
+        new{T, s, typeof(R∞), typeof(q.R∞), typeof(p.R∞), s * s}(name, o, s, q, p, R∞)
     end
 
     function PartitionedTableau{T}(name, q, p; kwargs...) where {T}
