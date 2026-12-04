@@ -14,12 +14,14 @@ change to the minor version may break compatibility.
   inferred `Tableau{Float64, _A, Missing} where _A`. The stage count sets the type parameters of
   `Tableau`, and constant propagation did not carry it into the constructor, which is too large
   to inline; the constructor now asks for aggressive constant propagation. `PartitionedTableau`
-  takes the stage count from the static size of `q.a`, not from the field `q.s`. The coefficients
-  do not change.
+  takes the stage count from the static size of `q.a`, not from the field `q.s`, so
+  `PartitionedTableau(q)` and `PartitionedTableau(q, p)` infer a concrete type too. The
+  coefficients do not change.
 - `imaginary_stability_interval` of a `PartitionedTableau` and `isalgebraicallystable` throw an
   `ArgumentError` for an `rtol` that is negative, `NaN` or infinite, as the seven decisions of a
-  `Tableau` do. Before, `rtol = Inf` and `rtol = NaN` gave `ArgumentError: invalid rational` in
-  the interval of a pair, and `isalgebraicallystable` returned a `Bool` for any `rtol`.
+  `Tableau` do. Before, an infinite or `NaN` `rtol` gave `ArgumentError: invalid rational` in the
+  interval of a pair and a negative one returned an interval, and `isalgebraicallystable`
+  returned a `Bool` for any `rtol`.
   `computed_order` still takes any `rtol` (K31).
 - The docstring of `SymplecticPartitionedTableau` reads "its symplectic adjoint".
 
