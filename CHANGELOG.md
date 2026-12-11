@@ -4,6 +4,16 @@ All notable changes to RungeKutta.jl are documented here. Versions follow
 [semantic versioning](https://semver.org) as it applies to Julia's `0.x` series, where a
 change to the minor version may break compatibility.
 
+## [Unreleased] — targeting v0.7.3
+
+### Added
+
+- The exact test of the symplecticity condition of partitioned Runge–Kutta methods, on the
+  two-stage Lobatto IIIA–IIIB pair, is the testset `claim:spark:vprk-symplecticity-condition`.
+  A testset named `claim:<id>` checks the statement that the Lean claim `<id>` formalises, so a
+  formalisation can find the tests of its claims in a released version of the package. The
+  tests do not change.
+
 ## v0.7.2
 
 ### Fixed
