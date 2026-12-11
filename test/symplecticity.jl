@@ -97,7 +97,7 @@ end
     @test !issymplectic(TableauRK4(QQ))
 
     # the Lobatto IIIA-IIIB pair with two stages is symplectic, the Lobatto IIIA tableau is not;
-    # the name of the testset is the identifier of the claim that formalises the symplecticity
+    # the testset is named after the identifier of the claim that formalises the symplecticity
     # condition of partitioned Runge-Kutta methods, `b̄ = b` and `bᵢ āᵢⱼ + b̄ⱼ aⱼᵢ = bᵢ b̄ⱼ`
     @testset "claim:spark:vprk-symplecticity-condition" begin
         A = Tableau(:LobattoIIIA2, 2, QQ[0 0; 1//2 1//2], QQ[1 // 2, 1 // 2], QQ[0, 1])
