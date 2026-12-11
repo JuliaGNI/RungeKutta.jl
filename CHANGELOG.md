@@ -4,7 +4,10 @@ All notable changes to RungeKutta.jl are documented here. Versions follow
 [semantic versioning](https://semver.org) as it applies to Julia's `0.x` series, where a
 change to the minor version may break compatibility.
 
-## [Unreleased] — targeting v0.7.3
+## v0.7.3
+
+This release changes no source file. It carries a renamed testset, so that a formalisation that
+reads released versions finds it.
 
 ### Added
 
