@@ -96,13 +96,17 @@ end
     @test issymplectic(midpoint)
     @test !issymplectic(TableauRK4(QQ))
 
-    # the Lobatto IIIA-IIIB pair with two stages is symplectic, the Lobatto IIIA tableau is not
-    A = Tableau(:LobattoIIIA2, 2, QQ[0 0; 1//2 1//2], QQ[1 // 2, 1 // 2], QQ[0, 1])
-    B = Tableau(:LobattoIIIB2, 2, QQ[1//2 0; 1//2 0], QQ[1 // 2, 1 // 2], QQ[0, 1])
-    @test !issymplectic(A)
-    @test check_symplecticity(PartitionedTableau(:LobattoIIIAIIIB2, A, B)) ==
-          (trues(2, 2), trues(2))
-    @test !issymplectic(PartitionedTableau(:LobattoIIIAIIIA2, A, A))
+    # the Lobatto IIIA-IIIB pair with two stages is symplectic, the Lobatto IIIA tableau is not;
+    # the testset is named after the identifier of the claim that formalises the symplecticity
+    # condition of partitioned Runge-Kutta methods, `b̄ = b` and `bᵢ āᵢⱼ + b̄ⱼ aⱼᵢ = bᵢ b̄ⱼ`
+    @testset "claim:spark:vprk-symplecticity-condition" begin
+        A = Tableau(:LobattoIIIA2, 2, QQ[0 0; 1//2 1//2], QQ[1 // 2, 1 // 2], QQ[0, 1])
+        B = Tableau(:LobattoIIIB2, 2, QQ[1//2 0; 1//2 0], QQ[1 // 2, 1 // 2], QQ[0, 1])
+        @test !issymplectic(A)
+        @test check_symplecticity(PartitionedTableau(:LobattoIIIAIIIB2, A, B)) ==
+              (trues(2, 2), trues(2))
+        @test !issymplectic(PartitionedTableau(:LobattoIIIAIIIA2, A, A))
+    end
 end
 
 @testset "$(rpad("Symplectic tableaus: inferred type",80))" begin
