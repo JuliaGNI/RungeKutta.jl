@@ -471,11 +471,11 @@ end
 @testset "claim:spark:glrk1-simplifying-assumptions" begin
     # Gauss 1 satisfies B(2), C(1) and D(1) and fails each at the next index; RK4 satisfies B(3),
     # so the same statement fails for it
-    sharp(t, p, q, r) = all(k -> check_order_conditions_b(t, k), 1:p) &&
+    sharp(t, p, q, r) = satisfies_simplifying_assumption_b(t, p) &&
                         !check_order_conditions_b(t, p + 1) &&
-                        all(k -> all(check_order_conditions_c(t, k)), 1:q) &&
+                        satisfies_simplifying_assumption_c(t, q) &&
                         !all(check_order_conditions_c(t, q + 1)) &&
-                        all(k -> all(check_order_conditions_d(t, k)), 1:r) &&
+                        satisfies_simplifying_assumption_d(t, r) &&
                         !all(check_order_conditions_d(t, r + 1))
     g = TableauGauss(Rational{BigInt}, 1)
     @test check_order_conditions_b(g, 1)
@@ -495,11 +495,11 @@ end
 @testset "claim:spark:glrk2-simplifying-assumptions" begin
     # Gauss 2 satisfies B(4), C(2) and D(2) and fails each at the next index; RK4 fails C(2), so
     # the same statement fails for it
-    sharp(t, p, q, r) = all(k -> check_order_conditions_b(t, k), 1:p) &&
+    sharp(t, p, q, r) = satisfies_simplifying_assumption_b(t, p) &&
                         !check_order_conditions_b(t, p + 1) &&
-                        all(k -> all(check_order_conditions_c(t, k)), 1:q) &&
+                        satisfies_simplifying_assumption_c(t, q) &&
                         !all(check_order_conditions_c(t, q + 1)) &&
-                        all(k -> all(check_order_conditions_d(t, k)), 1:r) &&
+                        satisfies_simplifying_assumption_d(t, r) &&
                         !all(check_order_conditions_d(t, r + 1))
     g = TableauGauss(BigFloat, 2)
     for k in 1:4
