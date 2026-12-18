@@ -462,3 +462,59 @@ end
         @test !(name in names(RungeKutta))
     end
 end
+
+# The testsets `claim:<id>` check the statement that the Lean claim `<id>` formalises, so a
+# formalisation finds the tests of its claims in a released version of the package. The Lean
+# condition `B p` runs over the indices `k < p` from 0 with the factor `k + 1`, so it is the
+# package's checks at `k = 1, …, p`; the same holds for `C q` and `D r`.
+
+@testset "claim:spark:glrk1-simplifying-assumptions" begin
+    # Gauss 1 satisfies B(2), C(1) and D(1) and fails each at the next index; RK4 satisfies B(3),
+    # so the same statement fails for it
+    sharp(t, p, q, r) = satisfies_simplifying_assumption_b(t, p) &&
+                        !check_order_conditions_b(t, p + 1) &&
+                        satisfies_simplifying_assumption_c(t, q) &&
+                        !all(check_order_conditions_c(t, q + 1)) &&
+                        satisfies_simplifying_assumption_d(t, r) &&
+                        !all(check_order_conditions_d(t, r + 1))
+    g = TableauGauss(Rational{BigInt}, 1)
+    @test check_order_conditions_b(g, 1)
+    @test check_order_conditions_b(g, 2)
+    @test !check_order_conditions_b(g, 3)
+    @test all(check_order_conditions_c(g, 1))
+    @test !all(check_order_conditions_c(g, 2))
+    @test all(check_order_conditions_d(g, 1))
+    @test !all(check_order_conditions_d(g, 2))
+    @test sharp(g, 2, 1, 1)
+
+    rk4 = TableauRK416(Rational{BigInt})
+    @test check_order_conditions_b(rk4, 3)
+    @test !sharp(rk4, 2, 1, 1)
+end
+
+@testset "claim:spark:glrk2-simplifying-assumptions" begin
+    # Gauss 2 satisfies B(4), C(2) and D(2) and fails each at the next index; RK4 fails C(2), so
+    # the same statement fails for it
+    sharp(t, p, q, r) = satisfies_simplifying_assumption_b(t, p) &&
+                        !check_order_conditions_b(t, p + 1) &&
+                        satisfies_simplifying_assumption_c(t, q) &&
+                        !all(check_order_conditions_c(t, q + 1)) &&
+                        satisfies_simplifying_assumption_d(t, r) &&
+                        !all(check_order_conditions_d(t, r + 1))
+    g = TableauGauss(BigFloat, 2)
+    for k in 1:4
+        @test check_order_conditions_b(g, k)
+    end
+    @test !check_order_conditions_b(g, 5)
+    for k in 1:2
+        @test all(check_order_conditions_c(g, k))
+        @test all(check_order_conditions_d(g, k))
+    end
+    @test !all(check_order_conditions_c(g, 3))
+    @test !all(check_order_conditions_d(g, 3))
+    @test sharp(g, 4, 2, 2)
+
+    rk4 = TableauRK416(Rational{BigInt})
+    @test !all(check_order_conditions_c(rk4, 2))
+    @test !sharp(rk4, 4, 2, 2)
+end

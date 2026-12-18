@@ -821,3 +821,72 @@ end
     @test :isalgebraicallystable in scanned
     @test length(scanned) >= 20
 end
+
+# The testsets `claim:<id>` check the statement that the Lean claim `<id>` formalises, so a
+# formalisation finds the tests of its claims in a released version of the package. Each one
+# runs alone, so it uses none of the helpers of this file. The explicit RK4 has deg P > deg Q,
+# so its R(∞) is the infinite `Rational` `1//0`: the case where a claim of a value fails.
+
+@testset "claim:spark:glrk1-stability-at-infinity" begin
+    @test stability_at_infinity(TableauGauss(Rational{BigInt}, 1)) == -1
+    @test stability_at_infinity(TableauRK416(Rational{BigInt})) == 1 // 0
+end
+
+@testset "claim:pvi:glrk1-stability-at-infinity" begin
+    @test stability_at_infinity(TableauGauss(Rational{BigInt}, 1)) == -1
+    @test stability_at_infinity(TableauRK416(Rational{BigInt})) == 1 // 0
+end
+
+@testset "claim:spark:srk3-stability-at-infinity" begin
+    @test isapprox(stability_at_infinity(TableauSRK3(BigFloat)), -1; rtol = 16eps(BigFloat))
+    @test stability_at_infinity(TableauRK416(Rational{BigInt})) == 1 // 0
+end
+
+@testset "claim:pvi:glrk2-stability-at-infinity" begin
+    @test isapprox(stability_at_infinity(TableauGauss(BigFloat, 2)), 1; rtol = 16eps(BigFloat))
+    @test stability_at_infinity(TableauRK416(Rational{BigInt})) == 1 // 0
+end
+
+@testset "claim:pvi:midpoint-stage-stability" begin
+    # a tableau with a row of `a` equal to `b / 2` has R(∞) = -1; Gauss 2 has no such row, and
+    # its R(∞) is 1
+    hasmidpoint(t) = any(i -> t.a[i, :] == t.b / 2, 1:(t.s))
+    g1 = TableauGauss(Rational{BigInt}, 1)
+    @test hasmidpoint(g1)
+    @test stability_at_infinity(g1) == -1
+
+    srk3 = TableauSRK3(BigFloat)
+    @test hasmidpoint(srk3)
+    @test isapprox(stability_at_infinity(srk3), -1; rtol = 16eps(BigFloat))
+
+    g2 = TableauGauss(BigFloat, 2)
+    @test !hasmidpoint(g2)
+    @test isapprox(stability_at_infinity(g2), 1; rtol = 16eps(BigFloat))
+end
+
+@testset "claim:pvi:stability-function" begin
+    # R = P / Q equals 1 + z bᵀ(I - zA)⁻¹𝟙 where det(I - zA) ≠ 0; the resolvent form is solved
+    # in the type of z
+    function resolventform(t, z)
+        A = Matrix{typeof(z)}(t.a)
+        b = Vector{typeof(z)}(t.b)
+        return 1 + z * sum(b .* ((I - z * A) \ ones(typeof(z), t.s)))
+    end
+
+    g1 = TableauGauss(Rational{BigInt}, 1)
+    R1 = stability_function(g1)
+    @test R1.P == [1, 1 // 2]
+    @test R1.Q == [1, -1 // 2]
+    @test R1(1) == 3
+    for z in (Rational{BigInt}(1), Rational{BigInt}(-2), Rational{BigInt}(1, 3))
+        @test R1(z) == resolventform(g1, z)
+    end
+    # z = 2 is the pole of R, where det(I - zA) is zero
+    @test evalpoly(2, R1.Q) == 0
+
+    g2 = TableauGauss(BigFloat, 2)
+    R2 = stability_function(g2)
+    for z in (BigFloat(1), BigFloat(-2), BigFloat(1) / 3, Complex{BigFloat}(1 // 2, 1))
+        @test isapprox(R2(z), resolventform(g2, z); rtol = 16eps(BigFloat))
+    end
+end
