@@ -4,6 +4,30 @@ All notable changes to RungeKutta.jl are documented here. Versions follow
 [semantic versioning](https://semver.org) as it applies to Julia's `0.x` series, where a
 change to the minor version may break compatibility.
 
+## [Unreleased] — targeting v0.7.4
+
+This release changes no source file. It adds testsets named after Lean claims, so that a
+formalisation that reads released versions finds them.
+
+### Added
+
+- The simplifying assumptions of the Gauss tableaus are the testsets
+  `claim:spark:glrk1-simplifying-assumptions` (B(2), C(1) and D(1) for one stage, exactly) and
+  `claim:spark:glrk2-simplifying-assumptions` (B(4), C(2) and D(2) for two stages, in
+  `BigFloat`), each with the next index failing and with the explicit RK4 of the 1/6 rule,
+  `TableauRK416`, as the tableau for which the statement fails.
+- The value of the stability function at infinity is the testsets
+  `claim:spark:glrk1-stability-at-infinity` and `claim:pvi:glrk1-stability-at-infinity` (−1 for
+  one Gauss stage, exactly), `claim:spark:srk3-stability-at-infinity` (−1 for the three-stage
+  symmetric method `TableauSRK3`) and `claim:pvi:glrk2-stability-at-infinity` (1 for two Gauss
+  stages), each with RK4, whose `R(∞)` is infinite, as the failing case.
+- `claim:pvi:midpoint-stage-stability` checks that a tableau with a row of `a` equal to `b / 2`
+  has `R(∞) = −1`, on Gauss 1 and SRK3, and that Gauss 2 has no such row and `R(∞) = 1`.
+- `claim:pvi:stability-function` checks that `stability_function` equals
+  `1 + z bᵀ(I − zA)⁻¹𝟙`: exactly for one Gauss stage, with `P = [1, 1/2]`, `Q = [1, −1/2]`,
+  `R(1) = 3` and the pole at `z = 2`, and within 16 machine epsilons for two Gauss stages, also
+  at a complex `z`.
+
 ## v0.7.3
 
 This release changes no source file. It carries a renamed testset, so that a formalisation that
