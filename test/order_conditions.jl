@@ -465,8 +465,8 @@ end
 
 # The testsets `claim:<id>` check the statement that the Lean claim `<id>` formalises, so a
 # formalisation finds the tests of its claims in a released version of the package. The Lean
-# conditions `B p`, `C q` and `D r` hold for the indices `k < p` from 0 with the factor `k + 1`;
-# they are the package's checks at `k = 1, …, p`.
+# condition `B p` runs over the indices `k < p` from 0 with the factor `k + 1`, so it is the
+# package's checks at `k = 1, …, p`; the same holds for `C q` and `D r`.
 
 @testset "claim:spark:glrk1-simplifying-assumptions" begin
     # Gauss 1 satisfies B(2), C(1) and D(1) and fails each at the next index; RK4 satisfies B(3),
