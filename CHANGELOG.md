@@ -4,6 +4,15 @@ All notable changes to RungeKutta.jl are documented here. Versions follow
 [semantic versioning](https://semver.org) as it applies to Julia's `0.x` series, where a
 change to the minor version may break compatibility.
 
+## [Unreleased]
+
+### Changed
+
+- `test/quality/explicit_imports.jl` checks the `RungeKuttaMakieExt` extension in addition to
+  `RungeKutta`, with owner-annotated ignore lists for `ComputePipeline.add_input!` (reached
+  through `Makie`) and `Makie.update_boundingbox!`, and narrows the `@big` ignore on `RungeKutta`
+  to `no_stale_explicit_imports`.
+
 ## v0.7.4
 
 This release changes no source file. It adds testsets named after Lean claims, so that a
