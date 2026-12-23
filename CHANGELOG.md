@@ -8,6 +8,10 @@ change to the minor version may break compatibility.
 
 ### Changed
 
+- **Test allocation checks take the minimum of five warm readings through `min_allocated`.**
+  `test/helpers/allocations.jl` defines `min_allocated([n = 5,] f, args...; kw...)`, and
+  `test/stability.jl` routes both allocation assertions through it alongside unit tests for the
+  helper. Tests only: no source file changes.
 - `test/quality/explicit_imports.jl` checks the `RungeKuttaMakieExt` extension in addition to
   `RungeKutta`, with owner-annotated ignore lists for `ComputePipeline.add_input!` (reached
   through `Makie`) and `Makie.update_boundingbox!`, and narrows the `@big` ignore on `RungeKutta`

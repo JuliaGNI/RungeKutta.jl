@@ -5,6 +5,7 @@ import LinearAlgebra: I
 import SymPyPythonCall
 
 include("helpers/symtype.jl")
+include("helpers/allocations.jl")
 
 const RB = Rational{BigInt}
 
@@ -595,7 +596,7 @@ end
     @test e0 == zeros(RB, 7) && e0 isa Vector{RB}
     # and the sums of the permanents are not computed: from 4 to 12 stages the zero bounds add
     # about 130 bytes, where the sums over the 2¹² column sets of a 12 × 12 matrix allocate 100 MiB
-    allocations(f::F, a::A) where {F, A} = (f(a); @allocated f(a))
+    allocations(f::F, a::A) where {F, A} = min_allocated(f, a)
     zero_bounds(M) = RungeKutta._entry_bounds(M, zero(RB))
     @test allocations(zero_bounds, ones(RB, 12, 12)) -
           allocations(zero_bounds, ones(RB, 4, 4)) <
@@ -889,4 +890,49 @@ end
     for z in (BigFloat(1), BigFloat(-2), BigFloat(1) / 3, Complex{BigFloat}(1 // 2, 1))
         @test isapprox(R2(z), resolventform(g2, z); rtol = 16eps(BigFloat))
     end
+end
+
+@testset "min_allocated" begin
+    mutable struct _AllocProbe{N}
+        calls::Int
+        spike_calls::NTuple{N, Int}
+    end
+    function (p::_AllocProbe)(sink; extra::Bool = false)
+        p.calls += 1
+        if p.calls in p.spike_calls || extra
+            sink[] = Vector{Float64}(undef, 16)
+        end
+        return nothing
+    end
+
+    sink = Ref(Float64[])
+    @test min_allocated(collect, 1:16) > 0
+    @test min_allocated(3, collect, 1:16) > 0
+
+    rejected = _AllocProbe(0, (1,))
+    @test_throws r"^ArgumentError: min_allocated requires n >= 1" min_allocated(
+        0, rejected, sink)
+    @test_throws r"^ArgumentError: min_allocated requires n >= 1" min_allocated(
+        -1, rejected, sink)
+    @test rejected.calls == 0
+
+    warmup = _AllocProbe(0, (1,))
+    @test min_allocated(1, warmup, sink) == 0
+    @test warmup.calls == 2
+
+    spiked = _AllocProbe(0, (1, 2, 6))
+    @test min_allocated(spiked, sink) == 0
+    @test spiked.calls == 6
+
+    final_only = _AllocProbe(0, (1, 2, 3, 4, 5))
+    @test min_allocated(final_only, sink) == 0
+    @test final_only.calls == 6
+
+    final_only3 = _AllocProbe(0, (1, 2, 3))
+    @test min_allocated(3, final_only3, sink) == 0
+    @test final_only3.calls == 4
+
+    kwprobe = _AllocProbe(0, ())
+    @test min_allocated(3, kwprobe, sink; extra = true) > 0
+    @test kwprobe.calls == 4
 end
