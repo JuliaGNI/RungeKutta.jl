@@ -900,14 +900,12 @@ end
     function (p::_AllocProbe)(sink; extra::Bool = false)
         p.calls += 1
         if p.calls in p.spike_calls || extra
-            sink[] += length(Vector{Float64}(undef, 16))
-        else
-            sink[] += 1
+            sink[] = Vector{Float64}(undef, 16)
         end
         return nothing
     end
 
-    sink = Ref(0)
+    sink = Ref(Float64[])
     @test min_allocated(collect, 1:16) > 0
     @test min_allocated(3, collect, 1:16) > 0
 
