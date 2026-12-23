@@ -893,9 +893,9 @@ end
 end
 
 @testset "min_allocated" begin
-    mutable struct _AllocProbe
+    mutable struct _AllocProbe{N}
         calls::Int
-        spike_calls::Tuple{Vararg{Int}}
+        spike_calls::NTuple{N, Int}
     end
     function (p::_AllocProbe)(sink; extra::Bool = false)
         p.calls += 1
@@ -923,6 +923,14 @@ end
     spiked = _AllocProbe(0, (1, 2, 6))
     @test min_allocated(spiked, sink) == 0
     @test spiked.calls == 6
+
+    final_only = _AllocProbe(0, (1, 2, 3, 4, 5))
+    @test min_allocated(final_only, sink) == 0
+    @test final_only.calls == 6
+
+    final_only3 = _AllocProbe(0, (1, 2, 3))
+    @test min_allocated(3, final_only3, sink) == 0
+    @test final_only3.calls == 4
 
     kwprobe = _AllocProbe(0, ())
     @test min_allocated(3, kwprobe, sink; extra = true) > 0
