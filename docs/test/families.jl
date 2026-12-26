@@ -432,7 +432,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         end
         @test occursin("\nRunge-Kutta Tableau LobattoIIIF(3) with 3 stages and order 4:\n",
             text["lobatto.md"])
-        # the heading of a symbolic tableau is printed as text, keeping underscores literal
+        # the heading of a symbolic tableau is printed as raw text (matching src/tableau.jl), not passed through Markdown.parse
         gsym = FP.sym_tableau(TableauGauss, 2)
         underscored = Tableau{symtype()}(:my_tab_name, gsym.o, gsym.a, gsym.b, gsym.c)
         @test startswith(repr("text/markdown", underscored),
