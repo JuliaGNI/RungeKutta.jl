@@ -232,11 +232,13 @@ trees it is the bound of [`linear_order`](@ref). The simplifying assumptions are
 The classical order is at most the [`linear_order`](@ref), the order of the stability function,
 and can be lower. It does not read the stated order `order(tab)`.
 
-Throws an `ArgumentError` when `pmax < 1` or when a coefficient of `a` or `b` is not finite.
+Throws an `ArgumentError` when `pmax < 1`, when `rtol` is negative, `NaN` or infinite, or
+when a coefficient of `a` or `b` is not finite.
 """
 function computed_order(tab::Tableau{T}; pmax::Integer = 10,
         rtol = _default_rtol(T)) where {T <: Real}
     pmax >= 1 || throw(ArgumentError("pmax must be at least 1"))
+    _check_rtol(rtol)
     _check_finite(tab)
     b = Vector{T}(tab.b)
     absb = abs.(b)
@@ -308,7 +310,8 @@ classical order from [`computed_order`](@ref) with `pmax` and `rtol`. These are 
 ``F(t)`` the elementary differential of ``t``.
 
 Throws an `ArgumentError` when the computed order is a lower bound (`exact` is `false`; a larger
-`pmax` can help), when `pmax < 1`, or when a coefficient of `a` or `b` is not finite.
+`pmax` can help), when `pmax < 1`, when `rtol` is negative, `NaN` or infinite, or when a
+coefficient of `a` or `b` is not finite.
 """
 function error_constant(tab::Tableau{T}; pmax::Integer = 10,
         rtol = _default_rtol(T)) where {T <: Real}

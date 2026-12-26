@@ -7,7 +7,7 @@ import RootedTrees
 include("../helpers/registry.jl")
 
 # The tolerances of the floating-point comparisons are taken at 256 bits, the precision at which
-# the constructors build their `BigFloat` coefficients (K30).
+# the constructors build their `BigFloat` coefficients (issue #99).
 @test precision(BigFloat) == 256
 
 @testset "$(rpad("Registry: every tabulated tableau and pair is in the registry",80))" begin

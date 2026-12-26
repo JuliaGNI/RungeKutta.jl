@@ -259,6 +259,13 @@ end
     # the default of the other precision, and the cap 2s on B
     @test computed_order(TableauGauss(Float32, 4)).order == 8
     @test computed_order(TableauGauss(Float32, 5)).order == 10
+
+    for rtol in (-1.0, NaN, Inf, -Inf)
+        @test_throws r"^ArgumentError: rtol must be finite and nonnegative" computed_order(
+            TableauGauss(Float64, 2); rtol)
+        @test_throws r"^ArgumentError: rtol must be finite and nonnegative" error_constant(
+            TableauGauss(Float64, 2); rtol)
+    end
 end
 
 @testset "$(rpad("computed_order: route",80))" begin

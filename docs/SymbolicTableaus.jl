@@ -1,6 +1,5 @@
-"Helpers for the `@eval` blocks of the pages with symbolic tableaus."
+"Helpers for symbolic tableaus in the docs: `symtype` and the `text/markdown` method."
 module SymbolicTableaus
-using Markdown
 using PrettyTables
 using RungeKutta
 
@@ -16,9 +15,7 @@ symtype() = typeof(SymPyPythonCall.Sym(1))
 
 "Markdown-print Runge-Kutta tableau with SymPy coefficients."
 function Base.show(io::IO, ::MIME"text/markdown", tab::Tableau{symtype()})
-    show(io,
-        "text/markdown",
-        Markdown.parse("Runge-Kutta Tableau $(tab.name) with $(tab.s) stages and order $(tab.o):"))
+    print(io, "Runge-Kutta Tableau $(tab.name) with $(tab.s) stages and order $(tab.o):\n")
 
     tab_arr = simplify.(convert(Matrix, tab))
     str_arr = latex.(tab_arr)
@@ -39,10 +36,5 @@ function Base.show(io::IO, ::MIME"text/markdown", tab::Tableau{symtype()})
     tab_markdown = "```math\n" * tab_markdown * "```\n"
 
     print(io, tab_markdown * "\n")
-end
-
-"Markdown of the tableaus `f(s)` for `s` in `stages`, as the value of an `@eval` block."
-function tableaus_markdown(f, stages)
-    Markdown.parse(join(repr("text/markdown", f(s)) for s in stages))
 end
 end

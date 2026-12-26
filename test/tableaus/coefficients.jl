@@ -4,7 +4,7 @@ using Test
 include("../helpers/registry.jl")
 include("../helpers/reference_coefficients.jl")
 
-# The reference values are 256-bit `BigFloat` strings, compared at 256 bits (K30).
+# The reference values are 256-bit `BigFloat` strings, compared at 256 bits (issue #99).
 @test precision(BigFloat) == 256
 
 # The coefficients of every single tableau of the registry against the reference file that

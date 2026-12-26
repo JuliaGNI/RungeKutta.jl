@@ -144,7 +144,7 @@ function closed_linear_order((f, s)::Case)
 end
 
 # The cases that fail at the default `rtol`, keyed by the constructor, the number of stages, the
-# element type and the property that fails, each with the entry of `KNOWN_ISSUES.md` that
+# element type and the property that fails, each with the GitHub issue that
 # measures it. No case fails, so the table is empty; the row of a key runs as a broken test.
 const BROKEN = Dict{Tuple{Function, Int, DataType, Symbol}, String}()
 

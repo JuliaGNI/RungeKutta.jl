@@ -342,7 +342,7 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         pr2 = Tableau{BigFloat}(:RadauIIA, 3, a, r2.b, r2.c)
         # the shift moves the zero last row of A - 𝟙bᵀ; the bound of a coefficient of P allows
         # each entry of A - 𝟙bᵀ a change of rtol times its magnitude only, so no rtol below
-        # √2 - 1 covers it (K46), and R(∞) and L-stability see it at rtol = 1e-60 too
+        # √2 - 1 covers it (#108), and R(∞) and L-stability see it at rtol = 1e-60 too
         r = FP.method_record(pr2; rtol)
         @test isapprox(Float64(r.rinf), 4.0e-70; rtol = 0.05)
         @test !r.lstable
@@ -432,6 +432,11 @@ isdefined(Main, :FamilyPages) || include(joinpath(@__DIR__, "..", "families.jl")
         end
         @test occursin("\nRunge-Kutta Tableau LobattoIIIF(3) with 3 stages and order 4:\n",
             text["lobatto.md"])
+        # the heading of a symbolic tableau is printed as raw text (matching src/tableau.jl), not passed through Markdown.parse
+        gsym = FP.sym_tableau(TableauGauss, 2)
+        underscored = Tableau{symtype()}(:my_tab_name, gsym.o, gsym.a, gsym.b, gsym.c)
+        @test startswith(repr("text/markdown", underscored),
+            "Runge-Kutta Tableau my_tab_name with 2 stages and order 4:\n```math\n")
 
         mathblock(t) = [m.match for m in eachmatch(r"```math\n.*?```"s, t)]
         sec = section(text["radau2.md"], "TableauRadauIIA(4)")
