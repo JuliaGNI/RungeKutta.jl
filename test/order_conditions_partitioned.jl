@@ -129,6 +129,10 @@ end
 
     @test_throws r"^ArgumentError: pmax must be at least 1$" computed_order(pair; pmax = 0)
     @test_throws r"^ArgumentError: pmax must be at least 1$" computed_order(pair; pmax = -1)
+    for rtol in (-1.0, NaN, Inf, -Inf)
+        @test_throws r"^ArgumentError: rtol must be finite and nonnegative" computed_order(
+            pair; rtol)
+    end
     # pmax is checked first, as for a single tableau
     @test_throws r"^ArgumentError: pmax must be at least 1$" computed_order(
         PartitionedTableau(:bad, ok, Tableau(:bad, 1, [NaN;;], [1.0], [0.0])); pmax = 0)

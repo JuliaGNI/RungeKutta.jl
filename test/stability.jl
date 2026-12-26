@@ -470,7 +470,7 @@ end
 # The leading coefficient s!/(2s)! of a Gauss stability function lies below 16 eps(Float16) for
 # s ≥ 3; the decisions read P and Q exactly from the stored entries, with a bound per coefficient.
 @testset "$(rpad("Low-precision R(∞)",80))" begin
-    # the measured differences from the Float64 tableau, recorded in KNOWN_ISSUES.md (K45)
+    # the measured differences from the Float64 tableau, tracked in issue #107
     astable_differs = ((TableauLobattoIII, Float16, 8),)
     degrees_differ = ((TableauLobattoIIIC, Float16, 8), (TableauLobattoIII, Float16, 8))
     for T in (Float16, Float32)
@@ -804,10 +804,15 @@ end
 @testset "$(rpad("No captured variable is boxed",80))" begin
     scanned = Symbol[]
     boxed = Tuple{Symbol, Int}[]
+    sf = StabilityFunction(Float64[], Float64[])
+    callables = Tuple{Symbol, Any}[(:StabilityFunction, sf)]
     for name in names(RungeKutta; all = true)
         isdefined(RungeKutta, name) || continue
         f = getfield(RungeKutta, name)
         f isa Function || continue
+        push!(callables, (name, f))
+    end
+    for (name, f) in callables
         for m in methods(f)
             (m.module === RungeKutta && endswith(string(m.file), "stability.jl")) ||
                 continue
@@ -818,6 +823,7 @@ end
     end
     @test isempty(boxed)
     # the scan reaches the methods of the file
+    @test :StabilityFunction in scanned
     @test :_has_roots_in_right_half_plane_only in scanned
     @test :isalgebraicallystable in scanned
     @test length(scanned) >= 20

@@ -2,13 +2,13 @@ module Tableaus
 
 import GeometricBase
 import GeometricBase: description, reference
+import GeometricBase.Utils: @big
 
 using QuadratureRules: gauss_legendre_nodes, gauss_legendre_weights,
                        lobatto_legendre_nodes, lobatto_legendre_weights,
                        radau_legendre_nodes, radau_legendre_weights
 
 using ..RungeKutta
-using ..RungeKutta: @big
 using ..RungeKutta: _nullvector
 
 export description, reference

@@ -1,0 +1,4 @@
+- **Validate `rtol` with `_check_rtol` in `computed_order` and `error_constant` (K31).** Invalid tolerances now raise an error consistently across order-condition checks.
+- **Set exact zero `a[s, 1]` for odd `s` in `lobatto_c̄_coefficients` (K47).** Removes floating-point noise from the bottom-left entry of odd-stage Lobatto III C̄ tableaus.
+- **Import `@big` directly in `RungeKutta.Tableaus` (K2) and deduplicate `TableauLobatto*` constructor boilerplate (K42).** Removes the `ExplicitImports` ignore on `RungeKutta` and consolidates repeated Lobatto constructor definitions.
+- **Match `src/tableau.jl` heading format in `docs/SymbolicTableaus.jl` and remove dead `tableaus_markdown` (K4, K39).** Keeps generated symbolic tableau documentation consistent with `src/tableau.jl`.

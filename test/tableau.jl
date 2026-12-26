@@ -146,6 +146,8 @@ import QuadratureRules
     underscored = Tableau(:my_tab_name, gauss.o, gauss.a, gauss.b, gauss.c)
     @test first(split(repr("text/markdown", gauss), '\n')) ==
           "Runge-Kutta Tableau Gauss with 2 stages and order 4:"
+    @test startswith(repr("text/markdown", gauss),
+        "Runge-Kutta Tableau Gauss with 2 stages and order 4:\n```math\n")
     @test first(split(repr("text/markdown", underscored), '\n')) ==
           "Runge-Kutta Tableau my_tab_name with 2 stages and order 4:"
 end

@@ -488,4 +488,7 @@ end
         @test iszero(TableauLobattoIIIC̄(T, s).a[s, 1]) === isodd(s)
         @test iszero(TableauLobattoIIIĒ(T, s).a[1, s])
     end
+    for s in (3, 5, 7, 9)
+        @test iszero(TableauLobattoIII(BigFloat, s).a[s, 1])
+    end
 end

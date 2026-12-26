@@ -80,12 +80,13 @@ floating-point `T` and `0` for a rational one, where every test is exact.
 The order is the order on an autonomous partitioned problem; on a non-autonomous problem it can be
 lower, as [`order_conditions`](@ref) explains. It does not read the stated order `order(tab)`.
 
-Throws an `ArgumentError` when `pmax < 1` or when a coefficient of `a` or `b` of `tab.q` or
-`tab.p` is not finite.
+Throws an `ArgumentError` when `pmax < 1`, when `rtol` is negative, `NaN` or infinite, or
+when a coefficient of `a` or `b` of `tab.q` or `tab.p` is not finite.
 """
 function computed_order(tab::PartitionedTableau{T}; pmax::Integer = 10,
         rtol = _default_rtol(T)) where {T <: Real}
     pmax >= 1 || throw(ArgumentError("pmax must be at least 1"))
+    _check_rtol(rtol)
     _check_finite(tab.q)
     _check_finite(tab.p)
     q = computed_order(tab.q; pmax = pmax, rtol = rtol)

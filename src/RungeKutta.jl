@@ -9,7 +9,7 @@ using StaticArrays: StaticArrays, SMatrix, SVector
 import GeometricBase
 import GeometricBase: name, order, description, reference
 import GeometricBase: coefficients, nodes, weights
-import GeometricBase.Utils: @big, @define
+import GeometricBase.Utils: @define
 import LinearAlgebra
 import LinearAlgebra: istril
 
